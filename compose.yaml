@@ -8,7 +8,13 @@ services:
       BODYHOOK_TOKEN: "${BODYHOOK_TOKEN:?Set BODYHOOK_TOKEN first, see docs/receiver.md}"
     ports:
       # Only this computer can reach the port. A reverse proxy with TLS publishes it.
-      - "127.0.0.1:8000:8000"
+      # BODYHOOK_PORT changes the port on the host. The binding stays 127.0.0.1.
+      - "127.0.0.1:${BODYHOOK_PORT:-8000}:8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - data:/data
     read_only: true

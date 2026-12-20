@@ -19,6 +19,12 @@ You need Docker with Compose, and `openssl` for the token.
    chmod 600 .env
    ```
 
+   If another program uses port 8000, add a free port to the file. Use this port in steps 3 and 4. Only Compose reads `BODYHOOK_PORT`. The receiver does not, and the port inside the container stays 8000.
+
+   ```sh
+   echo "BODYHOOK_PORT=8767" >> .env
+   ```
+
 2. Build the image and start the receiver.
 
    ```sh
@@ -37,7 +43,7 @@ You need Docker with Compose, and `openssl` for the token.
 
    ```sh
    curl -X POST http://127.0.0.1:8000/ingest \
-     -H "Authorization: Bearer $(cut -d= -f2 .env)" \
+     -H "Authorization: Bearer $(grep '^BODYHOOK_TOKEN=' .env | cut -d= -f2)" \
      -H "Content-Type: application/json" \
      --data-binary @examples/batch.json
    ```
@@ -51,6 +57,8 @@ You need Docker with Compose, and `openssl` for the token.
    ```
 
 The container runs as a user without root rights. The database is in the volume `data`, mounted at `/data`. It stays when you restart or rebuild the container. Compose binds the port to `127.0.0.1`, so only this computer can reach it. Your reverse proxy sends the requests to this port.
+
+Docker keeps at most three log files of 10 MB each for the receiver.
 
 Give the reverse proxy its own time limits for connections and for request headers. The receiver closes a request only if it has the headers and the body takes too long (see `408` below). It does not close idle connections that have sent no complete request.
 
