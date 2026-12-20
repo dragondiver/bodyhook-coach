@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Bodyhook Coach\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 14:58+0100\n"
+"POT-Creation-Date: 2026-12-20 15:12+0100\n"
 "PO-Revision-Date: 2026-12-20 14:51+0100\n"
 "Last-Translator: Bodyhook Coach contributors\n"
 "Language: de\n"
@@ -20,7 +20,7 @@ msgstr ""
 #. shows it when the
 #. token that the user entered is missing or incorrect.
 msgid "The token is missing or incorrect."
-msgstr "Das Token fehlt oder ist falsch."
+msgstr "Der Token fehlt oder ist falsch."
 
 #. Translators: Error text in the reply of POST /ingest (status 400). The app
 #. shows it when the
@@ -86,6 +86,13 @@ msgid "The receiver cannot use its database. Try again later."
 msgstr ""
 "Der Empfänger kann seine Datenbank nicht nutzen. Versuche es später noch "
 "einmal."
+
+#. Translators: Error text in the reply of POST /ingest (status 408). The app
+#. shows it when the
+#. receiver did not get the whole body within the time limit. The app sends the
+#. batch again later.
+msgid "The receiver did not get the whole batch in time. Send it again."
+msgstr "Der Empfänger hat den ganzen Batch nicht rechtzeitig erhalten. Schicke ihn noch einmal."
 
 #. Translators: Error text of a reply with status 404. A user sees it if the
 #. URL has a wrong path.

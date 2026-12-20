@@ -12,10 +12,11 @@ The receiver speaks plain HTTP. It does not do TLS. The app sends each batch wit
 
 You need Docker with Compose, and `openssl` for the token.
 
-1. Make a token and keep it. The app needs the same token.
+1. Make a token and save it in the file `.env` next to `compose.yaml`. Compose reads this file. Git ignores it, and only you can read it. The app needs the same token.
 
    ```sh
-   export BODYHOOK_TOKEN=$(openssl rand -hex 32)
+   echo "BODYHOOK_TOKEN=$(openssl rand -hex 32)" > .env
+   chmod 600 .env
    ```
 
 2. Build the image and start the receiver.
@@ -36,7 +37,7 @@ You need Docker with Compose, and `openssl` for the token.
 
    ```sh
    curl -X POST http://127.0.0.1:8000/ingest \
-     -H "Authorization: Bearer $BODYHOOK_TOKEN" \
+     -H "Authorization: Bearer $(cut -d= -f2 .env)" \
      -H "Content-Type: application/json" \
      --data-binary @examples/batch.json
    ```
@@ -51,6 +52,8 @@ You need Docker with Compose, and `openssl` for the token.
 
 The container runs as a user without root rights. The database is in the volume `data`, mounted at `/data`. It stays when you restart or rebuild the container. Compose binds the port to `127.0.0.1`, so only this computer can reach it. Your reverse proxy sends the requests to this port.
 
+Give the reverse proxy its own time limits for connections and for request headers. The receiver closes a request only if it has the headers and the body takes too long (see `408` below). It does not close idle connections that have sent no complete request.
+
 To stop the receiver, run `docker compose down`. Add `-v` only if you want to delete the database.
 
 ## Start without Docker
@@ -64,7 +67,7 @@ uv run pybabel compile -d src/bodyhook_coach/locale
 uv run uvicorn --factory bodyhook_coach.app:create_app --port 8000
 ```
 
-The `compile` step builds the German texts. Git does not contain the compiled files.
+The `compile` step builds the German texts. Git does not contain the compiled files. The variable lives only in this shell. Set it again in a new shell, or put it in the unit file of your service.
 
 ## Settings
 
@@ -85,6 +88,7 @@ The receiver reads environment variables.
 | `200` | The receiver saved the batch. The disk has the data. |
 | `400` | The body is not JSON in UTF-8, `format` is not `bodyhook`, `version` is not `1`, or `samples` or `deleted` is not a list. |
 | `401` | The token is missing or incorrect. The receiver checks it before it reads the body. |
+| `408` | The receiver did not get the whole body within 60 seconds. The app sends the batch again later. |
 | `413` | The body is larger than `BODYHOOK_MAX_BODY_MB`, with or without `Content-Length`, or `samples` or `deleted` has more than 1000 entries. |
 | `503` | The database cannot save the batch, for example because the disk is full. The receiver saved nothing from this batch. |
 
@@ -108,7 +112,7 @@ The log has batch IDs, sample IDs, types, counts and reasons. It never has healt
 
 ## Limits
 
-The receiver reads the whole body into memory before it checks the batch. A body of 20 MB with millions of numbers needs about 260 MB of memory. A batch with 1000 samples needs about 0.2 seconds to check.
+The receiver reads the whole body into memory before it checks the batch. It reads and checks one batch at a time. A second request with a correct token waits before its body is read. The waiting time does not count for the 60 seconds. `GET /health` answers meanwhile. A body of 20 MB with millions of numbers needs about 260 MB of memory. Six parallel bodies of 10 MB with numbers took the process to about 260 MB. A batch with 1000 samples needs about 0.2 seconds to check.
 
 ## Back up the database
 

@@ -12,10 +12,11 @@ Der Empfänger spricht reines HTTP. TLS beherrscht er nicht. Die App schickt jed
 
 Du brauchst Docker mit Compose und `openssl` für den Token.
 
-1. Erzeuge einen Token und hebe ihn auf. Die App braucht denselben Token.
+1. Erzeuge einen Token und speichere ihn in der Datei `.env` neben `compose.yaml`. Compose liest diese Datei. Git ignoriert sie, und nur du kannst sie lesen. Die App braucht denselben Token.
 
    ```sh
-   export BODYHOOK_TOKEN=$(openssl rand -hex 32)
+   echo "BODYHOOK_TOKEN=$(openssl rand -hex 32)" > .env
+   chmod 600 .env
    ```
 
 2. Baue das Image und starte den Empfänger.
@@ -36,7 +37,7 @@ Du brauchst Docker mit Compose und `openssl` für den Token.
 
    ```sh
    curl -X POST http://127.0.0.1:8000/ingest \
-     -H "Authorization: Bearer $BODYHOOK_TOKEN" \
+     -H "Authorization: Bearer $(cut -d= -f2 .env)" \
      -H "Content-Type: application/json" \
      --data-binary @examples/batch.json
    ```
@@ -51,6 +52,8 @@ Du brauchst Docker mit Compose und `openssl` für den Token.
 
 Der Container läuft als Nutzer ohne Root-Rechte. Die Datenbank liegt im Volume `data`, das unter `/data` eingebunden ist. Sie bleibt erhalten, wenn du den Container neu startest oder neu baust. Compose bindet den Port an `127.0.0.1`, also erreicht nur dieser Rechner ihn. Dein Reverse-Proxy schickt die Anfragen an diesen Port.
 
+Gib dem Reverse-Proxy eigene Zeitlimits für Verbindungen und für Request-Header. Der Empfänger beendet eine Anfrage nur, wenn er die Header hat und der Body zu lange braucht (siehe `408` unten). Untätige Verbindungen, die keine vollständige Anfrage geschickt haben, schließt er nicht.
+
 Zum Beenden führst du `docker compose down` aus. Nimm `-v` nur dazu, wenn du die Datenbank löschen willst.
 
 ## Ohne Docker starten
@@ -64,7 +67,7 @@ uv run pybabel compile -d src/bodyhook_coach/locale
 uv run uvicorn --factory bodyhook_coach.app:create_app --port 8000
 ```
 
-Der Schritt `compile` baut die deutschen Texte. Git enthält die kompilierten Dateien nicht.
+Der Schritt `compile` baut die deutschen Texte. Git enthält die kompilierten Dateien nicht. Die Variable gilt nur in dieser Shell. Setze sie in einer neuen Shell noch einmal, oder trage sie in die Unit-Datei deines Dienstes ein.
 
 ## Einstellungen
 
@@ -85,6 +88,7 @@ Der Empfänger liest Umgebungsvariablen.
 | `200` | Der Empfänger hat den Batch gespeichert. Die Daten liegen auf der Platte. |
 | `400` | Der Body ist kein JSON in UTF-8, `format` ist nicht `bodyhook`, `version` ist nicht `1`, oder `samples` oder `deleted` ist keine Liste. |
 | `401` | Der Token fehlt oder ist falsch. Der Empfänger prüft ihn, bevor er den Body liest. |
+| `408` | Der Empfänger hat den ganzen Body nicht innerhalb von 60 Sekunden erhalten. Die App schickt den Batch später noch einmal. |
 | `413` | Der Body ist größer als `BODYHOOK_MAX_BODY_MB`, mit oder ohne `Content-Length`, oder `samples` oder `deleted` hat mehr als 1000 Einträge. |
 | `503` | Die Datenbank kann den Batch nicht speichern, zum Beispiel weil die Platte voll ist. Der Empfänger hat nichts von diesem Batch gespeichert. |
 
@@ -108,7 +112,7 @@ Das Log enthält Batch-IDs, Sample-IDs, Typen, Anzahlen und Gründe. Es enthält
 
 ## Grenzen
 
-Der Empfänger liest den ganzen Body in den Speicher, bevor er den Batch prüft. Ein Body von 20 MB mit Millionen Zahlen braucht etwa 260 MB Speicher. Ein Batch mit 1000 Samples braucht etwa 0,2 Sekunden für die Prüfung.
+Der Empfänger liest den ganzen Body in den Speicher, bevor er den Batch prüft. Er liest und prüft einen Batch nach dem anderen. Eine zweite Anfrage mit richtigem Token wartet, bevor ihr Body gelesen wird. Die Wartezeit zählt nicht für die 60 Sekunden. `GET /health` antwortet währenddessen. Ein Body von 20 MB mit Millionen Zahlen braucht etwa 260 MB Speicher. Sechs parallele Bodys von 10 MB mit Zahlen brachten den Prozess auf etwa 260 MB. Ein Batch mit 1000 Samples braucht etwa 0,2 Sekunden für die Prüfung.
 
 ## Datenbank sichern
 

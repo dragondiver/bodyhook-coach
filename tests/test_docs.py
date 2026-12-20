@@ -16,7 +16,7 @@ def test_code_blocks_and_structure_are_the_same():
     headings = re.compile(r"^#+ ", re.MULTILINE)
     assert len(headings.findall(english)) == len(headings.findall(german))
     codes = re.compile(r"^\| `(\d{3})` ", re.MULTILINE)
-    assert codes.findall(english) == codes.findall(german) == ["200", "400", "401", "413", "503"]
+    assert codes.findall(english) == codes.findall(german) == ["200", "400", "401", "408", "413", "503"]
 
 
 def test_readmes_link_the_documentation():

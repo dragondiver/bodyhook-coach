@@ -3,12 +3,16 @@
 import asyncio
 import json
 import logging
+import socket
 import sqlite3
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx2 as httpx
 import pytest
 from conftest import AUTH, EXAMPLE, TOKEN, make_batch, make_sample, rows
+from fastapi.testclient import TestClient
 
 
 def post(client, body, headers=AUTH):
@@ -314,15 +318,22 @@ def test_scheme_is_case_insensitive(client):
     assert post(client, EXAMPLE, {"Authorization": f"bearer {TOKEN}"}).status_code == 200
 
 
-def run_asgi(app, headers: list[tuple[bytes, bytes]], chunks: list[bytes]):
-    """Calls the app directly. Returns the status and the number of times it asked for the body."""
+def run_asgi(app, headers: list[tuple[bytes, bytes]], chunks: list[bytes], then: str = "disconnect"):
+    """Calls the app directly. Returns the status and the number of times it asked for the body.
+
+    The reply headers are in `run_asgi.headers`. After the last chunk, `then` decides: the client
+    disconnects, or it sends nothing more and the app waits ("hang"). With "end", the body ends.
+    """
     asked, sent = [], []
     queue = list(chunks)
 
     async def receive():
         asked.append(1)
         if queue:
-            return {"type": "http.request", "body": queue.pop(0), "more_body": bool(queue)}
+            more = bool(queue[1:]) or then != "end"
+            return {"type": "http.request", "body": queue.pop(0), "more_body": more}
+        if then == "hang":
+            await asyncio.Event().wait()
         return {"type": "http.disconnect"}
 
     async def send(message):
@@ -341,9 +352,10 @@ def run_asgi(app, headers: list[tuple[bytes, bytes]], chunks: list[bytes]):
         "server": ("127.0.0.1", 80),
         "scheme": "http",
     }
-    asyncio.run(app(scope, receive, send))
-    status = next(m["status"] for m in sent if m["type"] == "http.response.start")
-    return status, len(asked)
+    asyncio.run(asyncio.wait_for(app(scope, receive, send), 5))  # a hanging app fails the test
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    run_asgi.headers = {k.decode(): v.decode() for k, v in start["headers"]}
+    return start["status"], len(asked)
 
 
 def test_token_is_checked_before_the_body_is_read(app):
@@ -428,31 +440,56 @@ def test_health_needs_no_token_and_shows_no_data(client):
     assert (response.status_code, response.json()) == (200, {"status": "ok"})
 
 
-def test_health_gives_503_without_database(app, client):
-    app.state.store._db.close()
+class FailingDb:
+    """Wraps the connection of the store and fails for a statement, like a damaged disk."""
+
+    def __init__(self, db, prefix: str, error: Exception):
+        self._db, self._prefix, self._error = db, prefix, error
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+    def execute(self, sql, *args):
+        if sql.lstrip().startswith(self._prefix):
+            raise self._error
+        return self._db.execute(sql, *args)
+
+
+def test_health_gives_503_if_the_database_fails(app, client):
+    app.state.store._db = FailingDb(app.state.store._db, "SELECT", sqlite3.OperationalError("disk I/O error"))
     assert client.get("/health").status_code == 503
+
+
+@pytest.mark.parametrize("path", ["/health", "/ingest"])
+def test_other_database_errors_give_500_with_the_place_in_the_log(app, caplog, path):
+    error = sqlite3.DatabaseError("database disk image is malformed secret-value")
+    app.state.store._db = FailingDb(app.state.store._db, "", error)
+    caplog.set_level(logging.INFO)
+    with TestClient(app) as client:
+        if path == "/health":
+            response = client.get(path)
+        else:
+            response = post(client, EXAMPLE)
+    assert response.status_code == 500
+    assert "unexpected DatabaseError at" in caplog.text and "secret-value" not in caplog.text
 
 
 # --- Done when: a failed write leaves nothing and gives 503 -----------------------------------
 
 
-def test_failed_write_leaves_no_part_of_the_batch_and_gives_503(client, settings):
+def test_failed_write_leaves_no_part_of_the_batch_and_gives_503(app, client, settings):
     old = make_sample()
     post(client, make_batch([old]))
-    db = sqlite3.connect(settings.db_path)
-    db.execute("CREATE TRIGGER fail BEFORE DELETE ON samples BEGIN SELECT RAISE(ABORT, 'fail'); END")
-    db.commit()
-    db.close()
+    real = app.state.store._db
+    # The samples are written first. The deletion fails, so the batch must leave nothing.
+    app.state.store._db = FailingDb(real, "DELETE FROM samples", sqlite3.OperationalError("disk I/O error"))
     new = make_sample()
     response = post(client, make_batch([new], [{"id": old["id"], "type": "body_mass"}]))
     assert response.status_code == 503
     assert "Try again later" in response.json()["error"]
     assert sample_ids(settings) == {old["id"]}  # the new sample is not there
     # The connection works after the rollback.
-    db = sqlite3.connect(settings.db_path)
-    db.execute("DROP TRIGGER fail")
-    db.commit()
-    db.close()
+    app.state.store._db = real
     assert post(client, make_batch([new])).status_code == 200
     assert sample_ids(settings) == {old["id"], new["id"]}
 
@@ -522,3 +559,99 @@ def test_parallel_batches_lose_nothing(live_server, settings):
     db = sqlite3.connect(settings.db_path)
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.close()
+
+
+# --- Time limit, one batch at a time, closing connections --------------------------------------
+
+AUTH_HEADER = (b"authorization", f"Bearer {TOKEN}".encode())
+
+
+@pytest.mark.body_timeout(0.2)
+def test_slow_body_gives_408_with_connection_close(app):
+    started = time.monotonic()
+    status, _ = run_asgi(app, [AUTH_HEADER, (b"content-length", b"1000000")], [b"0123456789"], "hang")
+    assert status == 408
+    assert run_asgi.headers["connection"] == "close"
+    assert time.monotonic() - started < 1
+
+
+def raw_request(url: str, body: bytes, first: int | None = None, pause: float | None = 0, language: str = ""):
+    """Sends a request over a socket. `first` bytes go out, then the rest after `pause` seconds."""
+    host, port = url.removeprefix("http://").split(":")
+    head = f"POST /ingest HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {TOKEN}\r\n{language}"
+    head += f"Content-Length: {len(body)}\r\n\r\n"
+    with socket.create_connection((host, int(port)), timeout=5) as sock:
+        sock.sendall(head.encode() + body[:first])
+        if first is not None and pause is not None:  # pause None: never send the rest
+            time.sleep(pause)
+            sock.sendall(body[first:])
+        reply = b""
+        while chunk := sock.recv(65536):
+            reply += chunk
+            if reply.endswith((b"}", b"}\n")):
+                break
+    headers, _, content = reply.partition(b"\r\n\r\n")
+    return int(headers.split()[1]), headers.lower(), content
+
+
+@pytest.mark.body_timeout(0.3)
+def test_slow_body_gives_408_on_a_real_connection_in_german(live_server):
+    started = time.monotonic()
+    body = json.dumps(EXAMPLE).encode()
+    status, headers, content = raw_request(
+        live_server, body + b" " * 1000, 10, None, "Accept-Language: de\r\n"
+    )
+    assert status == 408 and b"connection: close" in headers
+    assert "rechtzeitig" in json.loads(content)["error"]
+    assert time.monotonic() - started < 1.5  # the receiver answered after 0.3 s
+
+
+def test_client_that_disconnects_during_the_body_gives_no_500_and_no_traceback(app, caplog):
+    caplog.set_level(logging.DEBUG)
+    status, _ = run_asgi(app, [AUTH_HEADER, (b"content-length", b"1000")], [b'{"for'], "disconnect")
+    assert status < 500
+    assert "Traceback" not in caplog.text
+    assert [r for r in caplog.records if r.levelno >= logging.ERROR] == []
+    assert "disconnected" in caplog.text
+
+
+@pytest.mark.body_timeout(0.5)
+def test_one_batch_at_a_time_and_waiting_does_not_count_for_the_time_limit(live_server, settings):
+    body = json.dumps(EXAMPLE).encode()
+    holders = [
+        threading.Thread(target=raw_request, args=(live_server, body, 1, 0.4)) for _ in range(2)
+    ]  # each holds the gate for 0.4 s, the limit is 0.5 s
+    started = time.monotonic()
+    for holder in holders:
+        holder.start()
+        time.sleep(0.1)
+    health = httpx.get(live_server + "/health", timeout=2)
+    assert health.status_code == 200 and time.monotonic() - started < 0.4  # /health does not wait
+    status, _, _ = raw_request(live_server, body)  # waits for both, about 0.7 s, more than the limit
+    waited = time.monotonic() - started
+    for holder in holders:
+        holder.join()
+    assert status == 200 and waited > 0.5
+    assert len(rows(settings, "samples")) == len(EXAMPLE["samples"])
+
+
+def test_slash_at_the_end_is_a_404_with_the_error_body_not_a_redirect(client):
+    response = client.post("/ingest/", content=b"{}", headers=AUTH, follow_redirects=False)
+    assert response.status_code == 404
+    assert response.json() == {"error": "There is nothing at this URL."}
+
+
+def test_401_and_413_close_the_connection(app):
+    status, _ = run_asgi(app, [(b"authorization", b"Bearer wrong")], [b"{}"])
+    assert status == 401 and run_asgi.headers["connection"] == "close"
+    headers = [AUTH_HEADER, (b"content-length", b"999999999")]
+    status, _ = run_asgi(app, headers, [b"{}"])
+    assert status == 413 and run_asgi.headers["connection"] == "close"
+
+
+def test_log_lines_for_single_entries_are_limited_to_20(client, caplog):
+    caplog.set_level(logging.WARNING)
+    post(client, make_batch([5] * 50, [None] * 30))
+    singles = [r for r in caplog.records if "unusable sample" in r.message or "malformed" in r.message]
+    assert len(singles) == 20
+    assert "not logged one by one" in caplog.text

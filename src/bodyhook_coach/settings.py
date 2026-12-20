@@ -31,6 +31,7 @@ class Settings:
     token: str
     db_path: Path
     max_body_bytes: int
+    body_timeout_s: float = 60.0  # for reading one body; tests make it short
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":

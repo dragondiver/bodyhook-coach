@@ -65,6 +65,13 @@ msgstr ""
 msgid "The receiver cannot use its database. Try again later."
 msgstr ""
 
+#. Translators: Error text in the reply of POST /ingest (status 408). The app
+#. shows it when the
+#. receiver did not get the whole body within the time limit. The app sends the
+#. batch again later.
+msgid "The receiver did not get the whole batch in time. Send it again."
+msgstr ""
+
 #. Translators: Error text of a reply with status 404. A user sees it if the
 #. URL has a wrong path.
 msgid "There is nothing at this URL."

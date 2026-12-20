@@ -39,8 +39,11 @@ def batch() -> dict:
 
 
 @pytest.fixture
-def settings(tmp_path) -> Settings:
-    return Settings(token=TOKEN, db_path=tmp_path / "test.sqlite3", max_body_bytes=1024 * 1024)
+def settings(tmp_path, request) -> Settings:
+    """Mark a test with `body_timeout(seconds)` to shorten the time limit for reading a body."""
+    marker = request.node.get_closest_marker("body_timeout")
+    extra = {"body_timeout_s": marker.args[0]} if marker else {}
+    return Settings(token=TOKEN, db_path=tmp_path / "test.sqlite3", max_body_bytes=1024 * 1024, **extra)
 
 
 @pytest.fixture

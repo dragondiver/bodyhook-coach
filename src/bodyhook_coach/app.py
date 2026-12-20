@@ -1,5 +1,6 @@
 """The HTTP interface: POST /ingest and GET /health."""
 
+import asyncio
 import hmac
 import json
 import logging
@@ -9,9 +10,10 @@ from collections import Counter
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 
 from .i18n import N_, load_catalogs, pick_language, translate
 from .ingest import UUID, make_plan
@@ -61,6 +63,10 @@ MSG_TOO_MANY = N_('The field "%(field)s" has more than %(limit)d entries.')
 # The app sends the batch again later.
 MSG_UNAVAILABLE = N_("The receiver cannot use its database. Try again later.")
 
+# Translators: Error text in the reply of POST /ingest (status 408). The app shows it when the
+# receiver did not get the whole body within the time limit. The app sends the batch again later.
+MSG_TIMEOUT = N_("The receiver did not get the whole batch in time. Send it again.")
+
 # Translators: Error text of a reply with status 404. A user sees it if the URL has a wrong path.
 MSG_NOT_FOUND = N_("There is nothing at this URL.")
 
@@ -82,7 +88,7 @@ class Reply(Exception):
 
 def _error(request: Request, status: int, message: str, **values: object) -> JSONResponse:
     language = pick_language(request.headers.get("accept-language"))
-    headers = {"Connection": "close"} if status in (401, 413) else {}
+    headers = {"Connection": "close"} if status in (401, 408, 413) else {}
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
     return JSONResponse({"error": translate(language, message, **values)}, status, headers)
@@ -94,11 +100,14 @@ def _check_token(request: Request, token: str) -> None:
         raise Reply(401, MSG_UNAUTHORIZED)
 
 
-async def _read_body(request: Request, limit: int) -> bytes:
-    """Reads the body, and stops at the limit. It also holds without Content-Length."""
+def _check_declared_size(request: Request, limit: int) -> None:
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
         raise Reply(413, MSG_TOO_LARGE, limit=limit // (1024 * 1024))
+
+
+async def _read_body(request: Request, limit: int) -> bytes:
+    """Reads the body, and stops at the limit. It also holds without Content-Length."""
     chunks, size = [], 0
     async for chunk in request.stream():
         size += len(chunk)
@@ -180,8 +189,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         store.close()
 
     app = FastAPI(
-        title="Bodyhook receiver", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+        title="Bodyhook receiver",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        redirect_slashes=False,  # POST /ingest/ is a 404 with the JSON error, not a redirect
     )
+    # One batch at a time: it limits the memory, and the app sends one batch at a time anyway.
+    one_batch = asyncio.Lock()
 
     app.state.store = store  # for tests
 
@@ -197,25 +213,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/ingest")
     async def ingest(request: Request):
         _check_token(request, settings.token)  # before the body is read
-        body = await _read_body(request, settings.max_body_bytes)
-        try:
-            counts = await run_in_threadpool(_handle, body, store)
-        except (sqlite3.Error, OSError) as error:
-            log.error("cannot save batch: %s", type(error).__name__)
-            raise Reply(503, MSG_UNAVAILABLE) from None
-        except Reply:
-            raise
-        except Exception as error:  # noqa: BLE001 - nothing may escape with a message
-            _log_unexpected(error)
-            raise Reply(500, MSG_INTERNAL) from None
-        return counts
+        _check_declared_size(request, settings.max_body_bytes)
+        async with one_batch:  # waiting here does not count for the time limit
+            try:
+                try:
+                    async with asyncio.timeout(settings.body_timeout_s):
+                        body = await _read_body(request, settings.max_body_bytes)
+                except TimeoutError:
+                    raise Reply(408, MSG_TIMEOUT) from None
+                except ClientDisconnect:
+                    log.info("client disconnected before the end of the body")
+                    return Response(status_code=400)
+                return await run_in_threadpool(_handle, body, store)
+            except (sqlite3.OperationalError, OSError) as error:
+                log.error("cannot save batch: %s", type(error).__name__)
+                raise Reply(503, MSG_UNAVAILABLE) from None
+            except Reply:
+                raise
+            except Exception as error:  # noqa: BLE001 - nothing may escape with a message
+                _log_unexpected(error)
+                raise Reply(500, MSG_INTERNAL) from None
 
     @app.get("/health")
     async def health():
         try:
             await run_in_threadpool(store.ping)
-        except (sqlite3.Error, OSError):
+        except (sqlite3.OperationalError, OSError):
             raise Reply(503, MSG_UNAVAILABLE) from None
+        except Exception as error:  # noqa: BLE001 - nothing may escape with a message
+            _log_unexpected(error)
+            raise Reply(500, MSG_INTERNAL) from None
         return {"status": "ok"}
 
     return app
