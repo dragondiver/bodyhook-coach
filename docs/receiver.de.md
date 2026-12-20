@@ -52,6 +52,10 @@ Du brauchst Docker mit Compose und `openssl` für den Token.
 
 Der Container läuft als Nutzer ohne Root-Rechte. Die Datenbank liegt im Volume `data`, das unter `/data` eingebunden ist. Sie bleibt erhalten, wenn du den Container neu startest oder neu baust. Compose bindet den Port an `127.0.0.1`, also erreicht nur dieser Rechner ihn. Dein Reverse-Proxy schickt die Anfragen an diesen Port.
 
+Der Port auf dem Rechner ist 8000. Wenn ein anderes Programm ihn belegt, trage `BODYHOOK_PORT=8767` (oder einen anderen freien Port) in `.env` ein und führe `docker compose up -d` noch einmal aus. Die curl-Beispiele oben brauchen dann diesen Port statt 8000. Nur Compose liest `BODYHOOK_PORT`. Der Empfänger liest ihn nicht, und der Port im Container bleibt 8000.
+
+Docker behält für den Empfänger höchstens drei Logdateien mit je 10 MB.
+
 Gib dem Reverse-Proxy eigene Zeitlimits für Verbindungen und für Request-Header. Der Empfänger beendet eine Anfrage nur, wenn er die Header hat und der Body zu lange braucht (siehe `408` unten). Untätige Verbindungen, die keine vollständige Anfrage geschickt haben, schließt er nicht.
 
 Zum Beenden führst du `docker compose down` aus. Nimm `-v` nur dazu, wenn du die Datenbank löschen willst.
