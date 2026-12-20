@@ -4,7 +4,7 @@
 
 Bau dir aus deinen Apple-Health-Daten einen eigenen Fitness-Coach. Er läuft auf deinem eigenen Rechner, mit dem KI-Modell deiner Wahl.
 
-Stand: Entwurf. Es gibt noch keinen lauffähigen Code.
+Stand: früh. Der [Empfänger](docs/receiver.de.md) läuft und speichert die Daten der App. Scores und MCP gibt es noch nicht.
 
 ## Die zwei Teile
 

@@ -1,0 +1,19 @@
+services:
+  receiver:
+    build: .
+    image: bodyhook-coach
+    restart: unless-stopped
+    environment:
+      # Set it in your shell or in a .env file next to this file. Git ignores .env.
+      BODYHOOK_TOKEN: "${BODYHOOK_TOKEN:?Set BODYHOOK_TOKEN first, see docs/receiver.md}"
+    ports:
+      # Only this computer can reach the port. A reverse proxy with TLS publishes it.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:

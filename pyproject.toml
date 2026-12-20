@@ -5,13 +5,29 @@ description = "Build your own fitness coach from Apple Health data"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["fastapi>=0.115", "jsonschema>=4.26", "uvicorn>=0.34"]
 
 [dependency-groups]
-dev = ["jsonschema>=4.26", "pytest>=9", "ruff>=0.14"]
+dev = [
+    "babel>=2.17",
+    "httpx2>=2.18.1",
+    "pytest>=9",
+    "ruff>=0.14",
+]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bodyhook_coach"]
+# The schema file stays in schema/ as the only copy. The wheel gets it from there.
+force-include = { "schema/bodyhook-v1.schema.json" = "bodyhook_coach/bodyhook-v1.schema.json" }
+# Git ignores the compiled catalogs, so name them here.
+artifacts = ["*.mo"]
 
 [tool.ruff]
 line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

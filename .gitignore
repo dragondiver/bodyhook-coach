@@ -6,3 +6,6 @@ __pycache__/
 .env
 *.sqlite3
 profile.local.*
+*.mo
+*.sqlite3-wal
+*.sqlite3-shm

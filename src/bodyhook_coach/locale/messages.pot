@@ -1,0 +1,102 @@
+#. Translators: Error text in the reply of POST /ingest (status 401). The app
+#. shows it when the
+#. token that the user entered is missing or incorrect.
+msgid "The token is missing or incorrect."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 400). The app
+#. shows it when the
+#. body is not JSON, or is not text in UTF-8.
+msgid "The body is not valid JSON in UTF-8."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 400). The app
+#. shows it when the
+#. JSON has a different top-level type than an object.
+msgid "The batch must be a JSON object."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 400). The app
+#. shows it when the
+#. field "format" of the batch is not "bodyhook". Keep the quotation marks and
+#. the word bodyhook.
+msgid "The field \"format\" must be \"bodyhook\"."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 400). The app
+#. shows it when the
+#. field "version" of the batch is not 1. This receiver supports only version
+#. 1.
+msgid ""
+"The field \"version\" must be 1. This receiver does not know other "
+"versions."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 400). The app
+#. shows it when a
+#. field of the batch is missing or has a different type than a list. %(field)s
+#. is the name of
+#. the field, either "samples" or "deleted". Do not translate it.
+#, python-format
+msgid "The field \"%(field)s\" must be a list."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 413). The app
+#. shows it when the
+#. body is larger than the limit. %(limit)d is the limit in megabytes.
+#, python-format
+msgid "The batch is larger than the limit of %(limit)d MB."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest (status 413). The app
+#. shows it when a
+#. batch has too many entries. %(field)s is the name of the field, either
+#. "samples" or "deleted".
+#. Do not translate it. %(limit)d is the highest number of entries.
+#, python-format
+msgid "The field \"%(field)s\" has more than %(limit)d entries."
+msgstr ""
+
+#. Translators: Error text in the reply of POST /ingest and GET /health (status
+#. 503). The app
+#. shows it when the receiver cannot save the batch, for example because the
+#. disk is full.
+#. The app sends the batch again later.
+msgid "The receiver cannot use its database. Try again later."
+msgstr ""
+
+#. Translators: Error text of a reply with status 404. A user sees it if the
+#. URL has a wrong path.
+msgid "There is nothing at this URL."
+msgstr ""
+
+#. Translators: Error text of a reply with status 405. A user sees it if the
+#. URL has the right
+#. path, but the HTTP method is wrong.
+msgid "This URL does not accept this HTTP method."
+msgstr ""
+
+#. Translators: Error text of a reply with status 500. A user sees it if the
+#. receiver has a
+#. programming error. The details are only in the log of the receiver.
+msgid "The receiver has an internal error."
+msgstr ""
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator
+#. sees it when BODYHOOK_TOKEN is missing, too short, or has spaces or
+#. non-ASCII characters.
+#. %(min)d is the minimum length of the token.
+#, python-format
+msgid ""
+"BODYHOOK_TOKEN is missing or not valid. Set it to %(min)d or more "
+"printable characters without spaces, for example the output of: openssl "
+"rand -hex 32"
+msgstr ""
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator
+#. sees it when BODYHOOK_MAX_BODY_MB is not a whole number of 1 or more.
+msgid "BODYHOOK_MAX_BODY_MB must be a whole number of 1 or more."
+msgstr ""
+
