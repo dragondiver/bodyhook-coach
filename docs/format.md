@@ -50,7 +50,7 @@ The app ignores the body of a `200` reply. For an error, the receiver can send `
 4. Process `samples` first, then `deleted`. If an `id` is in `samples` two times, the last sample applies.
 5. Remove each sample whose `id` is in `deleted`. If you do not have the sample, ignore the deletion.
 6. Ignore fields and sample types that you do not know.
-7. If you cannot use a sample, for example because `end` is before `start`, write it to the log and continue. Reply with `200`.
+7. If you cannot use a sample, for example because `end` is before `start`, write it to the log and continue. Reply with `200`. If a sample with the same `id` is already saved, keep the saved sample.
 8. Reply with `400` only if the JSON is not readable, or if `format` or `version` is incorrect. After a `400`, the app sends no more data until the user starts it again.
 
 ## Batch

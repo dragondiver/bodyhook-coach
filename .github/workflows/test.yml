@@ -21,3 +21,12 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run pytest -q
+
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t bodyhook-coach .
+      # Starts the image, sends examples/batch.json twice, restarts it and checks the data.
+      - run: scripts/smoke.sh bodyhook-coach

@@ -50,7 +50,7 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
 4. Verarbeite zuerst `samples`, dann `deleted`. Steht eine `id` zweimal in `samples`, gilt das letzte Sample.
 5. Entferne jedes Sample, dessen `id` in `deleted` steht. Hast du das Sample nicht, ignoriere die Löschung.
 6. Ignoriere Felder und Sample-Typen, die du nicht kennst.
-7. Kannst du ein Sample nicht verwenden, zum Beispiel weil `end` vor `start` liegt, schreib es ins Log und mach weiter. Antworte mit `200`.
+7. Kannst du ein Sample nicht verwenden, zum Beispiel weil `end` vor `start` liegt, schreib es ins Log und mach weiter. Antworte mit `200`. Ist schon ein Sample mit derselben `id` gespeichert, behalte das gespeicherte Sample.
 8. Antworte nur dann mit `400`, wenn das JSON nicht lesbar ist oder `format` oder `version` falsch ist. Nach einem `400` schickt die App keine Daten mehr, bis der Nutzer sie wieder startet.
 
 ## Batch
