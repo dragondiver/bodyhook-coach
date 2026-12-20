@@ -34,20 +34,24 @@ The app sends one batch at a time. It sends the next batch only after the receiv
 | Status | Meaning | What the app does |
 |---|---|---|
 | `200` | The receiver saved the full batch. | It sends the next batch. |
-| `400` | The batch is not valid, or the receiver does not know the version. | It stops and shows the error. |
+| `400` | The receiver cannot read the batch, or it does not know the version. | It stops and shows the error. |
 | `401`, `403` | The token is incorrect. | It stops and asks the user for the token. |
-| `413` | The batch is too large. | It divides the batch and sends the parts. |
-| `429`, `5xx`, no reply | The receiver is not available. | It sends the same batch again later. |
+| `413` | The batch is too large. | It divides the batch and sends the parts. Each part has a new `batch_id`. If one sample is too large, it stops and shows the error. |
+| `408`, `429`, `5xx`, no reply | The receiver is not available. | It sends the same batch again later. |
+| all others | The URL is probably incorrect. | It stops and shows the error. |
 
 The app ignores the body of a `200` reply. For an error, the receiver can send `{"error": "text"}`, and the app shows the text.
 
 ## Rules for a receiver
 
-1. Save the full batch before you reply with `200`. The app does not send these samples again.
-2. Use `id` as the key. If a sample with the same `id` arrives again, replace the saved sample.
-3. Remove each sample that is in `deleted`. If you do not have the sample, ignore the deletion.
-4. Ignore fields and sample types that you do not know.
-5. If `version` is not `1`, reply with `400`.
+1. Save the batch before you reply with `200`. The app does not send these samples again.
+2. Use the `id` of the sample as the key. If a sample with the same `id` arrives again, replace the saved sample.
+3. Do not use `batch_id` to find duplicates. It is only for logs.
+4. Process `samples` first, then `deleted`. If an `id` is in `samples` two times, the last sample applies.
+5. Remove each sample whose `id` is in `deleted`. If you do not have the sample, ignore the deletion.
+6. Ignore fields and sample types that you do not know.
+7. If you cannot use a sample, for example because `end` is before `start`, write it to the log and continue. Reply with `200`.
+8. Reply with `400` only if the JSON is not readable, or if `format` or `version` is incorrect. After a `400`, the app sends no more data until the user starts it again.
 
 ## Batch
 
@@ -55,7 +59,7 @@ The app ignores the body of a `200` reply. For an error, the receiver can send `
 {
   "format": "bodyhook",
   "version": 1,
-  "batch_id": "cd613e30-d8f1-4adf-91b7-584a2265b1f5",
+  "batch_id": "0b7c1f52-6a0e-4c1b-9d55-2f1f0c7a9e13",
   "sent_at": "2030-01-15T17:02:11.250Z",
   "time_zone": "Europe/Berlin",
   "sender": {
@@ -75,7 +79,7 @@ The app ignores the body of a `200` reply. For an error, the receiver can send `
 |---|---|---|
 | `format` | yes | Always `bodyhook` |
 | `version` | yes | Always `1` |
-| `batch_id` | yes | Stays the same when the app sends the batch again |
+| `batch_id` | yes | Stays the same when the app sends the same batch again |
 | `sent_at` | yes | Time at which the app made the batch |
 | `time_zone` | yes | Time zone of the iPhone at `sent_at` |
 | `sender` | yes | `installation_id` is random. A new installation of the app gets a new one. |
@@ -84,6 +88,12 @@ The app ignores the body of a `200` reply. For an error, the receiver can send `
 | `deleted` | yes | 0 to 1000 deletions, each with `id` and `type` |
 
 All times are in UTC with milliseconds. Time zones are IANA names, for example `Europe/Berlin`. Each ID is a UUID in lowercase letters.
+
+### First start and new installation
+
+After the first start, the app sends the history, the newest samples first. New samples can arrive between the batches of the history. The format has no signal for the end of the history.
+
+A new installation of the app sends the history again. The receiver replaces the samples, because each `id` stays the same. If the user deleted samples in Apple Health between the two installations, the receiver does not get these deletions.
 
 ### Missing data
 
@@ -98,7 +108,7 @@ These fields are the same for all types:
 | Field | Required | Meaning |
 |---|---|---|
 | `id` | yes | UUID from Apple Health |
-| `type` | yes | See the subsequent tables |
+| `type` | yes | See the subsequent tables. All types have lowercase letters, digits and `_`. |
 | `start`, `end` | yes | For a single measurement, the two times can be equal. |
 | `time_zone` | no | Time zone of the sample, if Apple Health contains it |
 | `user_entered` | no | `true` if the user typed the value |
@@ -126,7 +136,7 @@ A measurement has a `value` and a `unit`. Each type always has the same unit.
 
 Apple Health can put many measurements into one sample. Then `points` contains each measurement, with `offset_s` in seconds after `start`. For `active_energy`, `value` is the sum of the points. For `heart_rate`, it is the average.
 
-The two effort types have the optional field `workout_id`, the `id` of the workout. If the user connects the effort to a workout later, the app sends the sample again with the same `id`.
+The unit `score` is `appleEffortScore` in HealthKit. The two effort types have the optional field `workout_id`, the `id` of the workout. If the app finds the connection only later, it sends the sample again with the same `id`. This part is planned, but not tested with real data.
 
 ### Heartbeats
 
@@ -179,4 +189,4 @@ The app does not read coordinates, clinical records, ECGs or medications. It doe
 
 ## Versions
 
-The app can add fields and sample types without a new version. If the meaning of a field changes or a field goes away, `version` increases.
+The app can add fields and sample types without a new version. If the meaning of a field changes, a field goes away or `stage` gets a new value, `version` increases.

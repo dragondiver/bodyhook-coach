@@ -89,6 +89,32 @@ def test_documentation_lists_each_type(path):
 
 
 @pytest.mark.parametrize("path", DOCS)
+def test_documentation_and_schema_have_the_same_units(path):
+    rows = re.findall(
+        r"^\| `([a-z0-9_]+)` \| `HK\w+` \| `([^`]+)` \|", (ROOT / path).read_text(), re.MULTILINE
+    )
+    assert len(rows) == 11
+    for kind, unit in rows:
+        base = sample(EXAMPLE, "body_mass") | {"type": kind}
+        assert VALIDATOR.is_valid(EXAMPLE | {"samples": [base | {"unit": unit}]}), kind
+        assert not VALIDATOR.is_valid(EXAMPLE | {"samples": [base | {"unit": "other"}]}), kind
+
+
+@pytest.mark.parametrize("field", ["samples", "deleted"])
+def test_batch_limit(field):
+    entry = EXAMPLE[field][0]
+    assert VALIDATOR.is_valid(EXAMPLE | {field: [entry] * 1000})
+    assert not VALIDATOR.is_valid(EXAMPLE | {field: [entry] * 1001})
+
+
+@pytest.mark.parametrize(
+    "zone", ["Europe/Berlin", "America/Argentina/Buenos_Aires", "EST5EDT", "GMT0", "UTC"]
+)
+def test_time_zones(zone):
+    assert VALIDATOR.is_valid(EXAMPLE | {"time_zone": zone})
+
+
+@pytest.mark.parametrize("path", DOCS)
 def test_json_in_documentation_is_parsable(path):
     blocks = re.findall(r"```json\n(.*?)```", (ROOT / path).read_text(), re.DOTALL)
     assert blocks

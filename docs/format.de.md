@@ -34,20 +34,24 @@ Die App schickt immer nur einen Batch auf einmal. Den nächsten schickt sie erst
 | Status | Bedeutung | Was die App tut |
 |---|---|---|
 | `200` | Der Empfänger hat den ganzen Batch gespeichert. | Sie schickt den nächsten Batch. |
-| `400` | Der Batch ist ungültig, oder der Empfänger kennt die Version nicht. | Sie hält an und zeigt den Fehler. |
+| `400` | Der Empfänger kann den Batch nicht lesen, oder er kennt die Version nicht. | Sie hält an und zeigt den Fehler. |
 | `401`, `403` | Der Token ist falsch. | Sie hält an und fragt den Nutzer nach dem Token. |
-| `413` | Der Batch ist zu groß. | Sie teilt den Batch und schickt die Teile. |
-| `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar. | Sie schickt denselben Batch später noch einmal. |
+| `413` | Der Batch ist zu groß. | Sie teilt den Batch und schickt die Teile. Jeder Teil hat eine neue `batch_id`. Ist ein einzelnes Sample zu groß, hält sie an und zeigt den Fehler. |
+| `408`, `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar. | Sie schickt denselben Batch später noch einmal. |
+| alle anderen | Die URL ist wahrscheinlich falsch. | Sie hält an und zeigt den Fehler. |
 
 Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfänger `{"error": "Text"}` schicken, und die App zeigt den Text.
 
 ## Regeln für einen Empfänger
 
-1. Speichere den ganzen Batch, bevor du mit `200` antwortest. Die App schickt diese Samples nicht noch einmal.
-2. Benutze `id` als Schlüssel. Kommt ein Sample mit derselben `id` noch einmal, ersetze das gespeicherte Sample.
-3. Entferne jedes Sample, das in `deleted` steht. Hast du das Sample nicht, ignoriere die Löschung.
-4. Ignoriere Felder und Sample-Typen, die du nicht kennst.
-5. Ist `version` nicht `1`, antworte mit `400`.
+1. Speichere den Batch, bevor du mit `200` antwortest. Die App schickt diese Samples nicht noch einmal.
+2. Benutze die `id` des Samples als Schlüssel. Kommt ein Sample mit derselben `id` noch einmal, ersetze das gespeicherte Sample.
+3. Suche mit `batch_id` nicht nach Duplikaten. Sie ist nur für Logs da.
+4. Verarbeite zuerst `samples`, dann `deleted`. Steht eine `id` zweimal in `samples`, gilt das letzte Sample.
+5. Entferne jedes Sample, dessen `id` in `deleted` steht. Hast du das Sample nicht, ignoriere die Löschung.
+6. Ignoriere Felder und Sample-Typen, die du nicht kennst.
+7. Kannst du ein Sample nicht verwenden, zum Beispiel weil `end` vor `start` liegt, schreib es ins Log und mach weiter. Antworte mit `200`.
+8. Antworte nur dann mit `400`, wenn das JSON nicht lesbar ist oder `format` oder `version` falsch ist. Nach einem `400` schickt die App keine Daten mehr, bis der Nutzer sie wieder startet.
 
 ## Batch
 
@@ -55,7 +59,7 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
 {
   "format": "bodyhook",
   "version": 1,
-  "batch_id": "cd613e30-d8f1-4adf-91b7-584a2265b1f5",
+  "batch_id": "0b7c1f52-6a0e-4c1b-9d55-2f1f0c7a9e13",
   "sent_at": "2030-01-15T17:02:11.250Z",
   "time_zone": "Europe/Berlin",
   "sender": {
@@ -75,7 +79,7 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
 |---|---|---|
 | `format` | ja | Immer `bodyhook` |
 | `version` | ja | Immer `1` |
-| `batch_id` | ja | Bleibt gleich, wenn die App den Batch noch einmal schickt |
+| `batch_id` | ja | Bleibt gleich, wenn die App denselben Batch noch einmal schickt |
 | `sent_at` | ja | Zeitpunkt, zu dem die App den Batch erstellt hat |
 | `time_zone` | ja | Zeitzone des iPhones zum Zeitpunkt `sent_at` |
 | `sender` | ja | `installation_id` ist zufällig. Eine neue Installation der App bekommt eine neue. |
@@ -84,6 +88,12 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
 | `deleted` | ja | 0 bis 1000 Löschungen, jede mit `id` und `type` |
 
 Alle Zeiten sind in UTC mit Millisekunden. Zeitzonen sind IANA-Namen, zum Beispiel `Europe/Berlin`. Jede ID ist eine UUID in Kleinbuchstaben.
+
+### Erster Start und neue Installation
+
+Nach dem ersten Start schickt die App die Historie, die neuesten Samples zuerst. Zwischen den Batches der Historie können neue Samples kommen. Für das Ende der Historie hat das Format kein Signal.
+
+Eine neue Installation der App schickt die Historie noch einmal. Der Empfänger ersetzt die Samples, weil jede `id` gleich bleibt. Hat der Nutzer zwischen den beiden Installationen Samples in Apple Health gelöscht, bekommt der Empfänger diese Löschungen nicht.
 
 ### Fehlende Daten
 
@@ -98,7 +108,7 @@ Diese Felder sind bei allen Typen gleich:
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `id` | ja | UUID aus Apple Health |
-| `type` | ja | Siehe die folgenden Tabellen |
+| `type` | ja | Siehe die folgenden Tabellen. Alle Typen bestehen aus Kleinbuchstaben, Ziffern und `_`. |
 | `start`, `end` | ja | Bei einer einzelnen Messung können beide Zeiten gleich sein. |
 | `time_zone` | nein | Zeitzone des Samples, falls Apple Health sie enthält |
 | `user_entered` | nein | `true`, wenn der Nutzer den Wert eingetippt hat |
@@ -126,7 +136,7 @@ Ein Messwert hat `value` und `unit`. Jeder Typ hat immer dieselbe Einheit.
 
 Apple Health kann viele Messungen in einem Sample zusammenfassen. Dann enthält `points` jede Messung, mit `offset_s` in Sekunden nach `start`. Bei `active_energy` ist `value` die Summe der Punkte. Bei `heart_rate` ist es der Durchschnitt.
 
-Die beiden Anstrengungstypen haben das optionale Feld `workout_id`, die `id` des Workouts. Verknüpft der Nutzer die Anstrengung erst später mit einem Workout, schickt die App das Sample noch einmal mit derselben `id`.
+Die Einheit `score` heißt in HealthKit `appleEffortScore`. Die beiden Anstrengungstypen haben das optionale Feld `workout_id`, die `id` des Workouts. Findet die App die Verknüpfung erst später, schickt sie das Sample noch einmal mit derselben `id`. Dieser Teil ist geplant, aber nicht mit echten Daten getestet.
 
 ### Herzschläge
 
@@ -179,4 +189,4 @@ Die App liest keine Koordinaten, keine Gesundheitsakten, keine EKGs und keine Me
 
 ## Versionen
 
-Die App kann ohne neue Version Felder und Sample-Typen hinzufügen. Ändert sich die Bedeutung eines Felds oder fällt ein Feld weg, erhöht sich `version`.
+Die App kann ohne neue Version Felder und Sample-Typen hinzufügen. Ändert sich die Bedeutung eines Felds, fällt ein Feld weg oder bekommt `stage` einen neuen Wert, erhöht sich `version`.
