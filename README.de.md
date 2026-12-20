@@ -11,7 +11,7 @@ Stand: Entwurf. Es gibt noch keinen lauffähigen Code.
 - **Bodyhook** ist eine iPhone-App. Sie liest die Apple-Health-Daten, die du auswählst, und schickt sie an eine URL, die du einträgst. Die App ist ein eigenes Produkt, ihr Quellcode ist nicht öffentlich.
 - **Bodyhook Coach** (dieses Repository) empfängt die Daten, berechnet Erholung, Schlaf und Belastung und gibt einem KI-Modell über MCP Zugriff auf die Ergebnisse.
 
-App und Coach haben nur eine Verbindung: das Datenformat von Bodyhook, das dieses Repository dokumentiert. Du kannst einen eigenen Empfänger schreiben und die App ohne den Coach benutzen.
+App und Coach haben nur eine Verbindung: das Datenformat von Bodyhook, das dieses Repository [dokumentiert](docs/format.de.md). Du kannst einen eigenen Empfänger schreiben und die App ohne den Coach benutzen.
 
 ## Kein Medizinprodukt
 
