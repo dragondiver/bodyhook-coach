@@ -1,0 +1,251 @@
+{
+  "format": "bodyhook",
+  "version": 1,
+  "batch_id": "8d88348a-7eed-4d14-b06d-3fef701966a0",
+  "sent_at": "2030-01-15T17:02:11.250Z",
+  "time_zone": "Europe/Berlin",
+  "sender": {
+    "installation_id": "ad45f23d-3b1a-41df-987f-d2803bab6c39",
+    "app_version": "1.0.0",
+    "os_version": "27.2"
+  },
+  "readable_since": {
+    "workout": "2029-12-16T00:00:00.000Z"
+  },
+  "samples": [
+    {
+      "id": "1e2feb89-414c-443c-9027-c4d1c386bbc4",
+      "type": "hrv_sdnn",
+      "start": "2030-01-15T01:10:00.000Z",
+      "end": "2030-01-15T01:11:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 48.2,
+      "unit": "ms"
+    },
+    {
+      "id": "78e51061-7311-48a3-82ce-6f447ed4d57b",
+      "type": "heartbeat_series",
+      "start": "2030-01-15T01:10:00.000Z",
+      "end": "2030-01-15T01:11:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "beats": [
+        0.0,
+        1.021,
+        2.064,
+        3.07,
+        5.112,
+        6.15
+      ],
+      "gaps": [
+        4
+      ]
+    },
+    {
+      "id": "35bf992d-c9e9-4616-a12e-7696a6cecc1b",
+      "type": "resting_heart_rate",
+      "start": "2030-01-15T00:00:00.000Z",
+      "end": "2030-01-15T21:00:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 54,
+      "unit": "count/min"
+    },
+    {
+      "id": "e4b06ce6-0741-47a8-bce4-2c8218072e8c",
+      "type": "respiratory_rate",
+      "start": "2030-01-15T01:00:00.000Z",
+      "end": "2030-01-15T01:15:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 14.5,
+      "unit": "count/min"
+    },
+    {
+      "id": "9b810e76-6ec9-4286-a3ca-828dd5f4b3b2",
+      "type": "sleeping_wrist_temperature",
+      "start": "2030-01-14T22:30:00.000Z",
+      "end": "2030-01-15T05:40:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 35.4,
+      "unit": "degC"
+    },
+    {
+      "id": "b2221a58-008a-45a6-8464-7159c324c985",
+      "type": "sleep",
+      "start": "2030-01-14T22:30:00.000Z",
+      "end": "2030-01-14T23:05:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "time_zone": "Europe/Berlin",
+      "stage": "asleep_core"
+    },
+    {
+      "id": "cd447e35-b8b6-48fe-842e-3d437204e52d",
+      "type": "sleep",
+      "start": "2030-01-14T23:05:00.000Z",
+      "end": "2030-01-14T23:50:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "time_zone": "Europe/Berlin",
+      "stage": "asleep_deep"
+    },
+    {
+      "id": "1a2b8f1f-f1fd-42a2-9755-d4c13a902931",
+      "type": "heart_rate",
+      "start": "2030-01-15T16:00:00.000Z",
+      "end": "2030-01-15T16:00:15.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 101,
+      "unit": "count/min",
+      "points": [
+        {
+          "offset_s": 0,
+          "value": 96
+        },
+        {
+          "offset_s": 5,
+          "value": 101
+        },
+        {
+          "offset_s": 10,
+          "value": 106
+        }
+      ]
+    },
+    {
+      "id": "05b6e6e3-07d4-4edc-9143-1193e6c3f339",
+      "type": "active_energy",
+      "start": "2030-01-15T16:00:00.000Z",
+      "end": "2030-01-15T16:01:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 7.2,
+      "unit": "kcal"
+    },
+    {
+      "id": "cd613e30-d8f1-4adf-91b7-584a2265b1f5",
+      "type": "workout",
+      "start": "2030-01-15T16:00:00.000Z",
+      "end": "2030-01-15T16:45:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "time_zone": "Europe/Berlin",
+      "activity": "hiking",
+      "activity_code": 24,
+      "duration_s": 2640,
+      "indoor": false,
+      "active_energy_kcal": 310.5,
+      "distance_m": 3900,
+      "elevation_ascended_m": 120,
+      "elevation_descended_m": 118
+    },
+    {
+      "id": "025b413f-8a9a-421e-a648-a7dd06839eb9",
+      "type": "workout_effort",
+      "start": "2030-01-15T16:00:00.000Z",
+      "end": "2030-01-15T16:45:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 6,
+      "unit": "score",
+      "workout_id": "cd613e30-d8f1-4adf-91b7-584a2265b1f5"
+    },
+    {
+      "id": "afbd67f9-6196-49cf-a198-8ad9f06c144a",
+      "type": "heart_rate_recovery_1min",
+      "start": "2030-01-15T16:46:00.000Z",
+      "end": "2030-01-15T16:46:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 24,
+      "unit": "count/min"
+    },
+    {
+      "id": "b9d179e0-6c0f-44f5-b813-0c4237730edf",
+      "type": "vo2max",
+      "start": "2030-01-15T16:45:00.000Z",
+      "end": "2030-01-15T16:45:00.000Z",
+      "source": {
+        "name": "Example Watch",
+        "bundle_id": "com.apple.health.EXAMPLE",
+        "version": "27.2",
+        "product_type": "Watch0,0"
+      },
+      "value": 41.3,
+      "unit": "mL/kg/min"
+    },
+    {
+      "id": "c381e88f-38c0-48fd-8712-b8bc076f3787",
+      "type": "body_mass",
+      "start": "2030-01-15T06:00:00.000Z",
+      "end": "2030-01-15T06:00:00.000Z",
+      "source": {
+        "name": "Example App",
+        "bundle_id": "com.example.weight",
+        "version": "3.1",
+        "product_type": "iPhone0,0"
+      },
+      "value": 80,
+      "unit": "kg",
+      "user_entered": true
+    }
+  ],
+  "deleted": [
+    {
+      "id": "f3c64af7-75a8-4294-82cd-789a380208a9",
+      "type": "body_mass"
+    }
+  ]
+}
