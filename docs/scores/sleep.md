@@ -56,7 +56,7 @@ A cohort study compared persons with a standard deviation of more than 90 minute
 
 Part for regularity = 100 at 30 minutes or less, 0 at 90 minutes or more, and a straight line between the two values.
 
-Mark: Source for the measurement and the two thresholds. The straight line and the minimum of 5 nights are conventions. One paper says that the standard deviation needs more than one week of data (Fischer 2021). The coach uses 7 nights, as the cohort study did.
+Mark: Source for the measurement and the two thresholds. The straight line and the minimum of 5 nights are conventions. With 7 nights or less, the standard deviation is too low, so the sleep looks more regular than it is (Fischer 2021). The coach uses 7 nights, as the cohort study did.
 
 ### 4. Number
 
@@ -73,7 +73,7 @@ The result gives the minutes and the share of each stage. The stages do not chan
 Published thresholds are available. For adults, 21 to 30 % REM sleep and 16 to 20 % deep sleep show good sleep quality. 5 % or less deep sleep does not (Ohayon 2017). The coach does not use these thresholds, because a watch does not measure the stages accurately:
 
 - An Apple Watch Series 8 correctly found 95 % or more of the time asleep, but it measured 43 minutes less deep sleep than the laboratory (Robbins 2024).
-- For four stages, the agreement of an Apple Watch Series 6 with the laboratory was low (kappa 0.20, Miller 2022).
+- One study used an Apple Watch Series 6 with an app of a different manufacturer. The app gives three states: awake, light sleep, and deep sleep together with REM sleep. The agreement with the laboratory was low (kappa 0.20, Miller 2022). This study did not test the stages that Apple calculates.
 - In a study with six watches, the kappa for the stages was between 0.21 and 0.53 (Schyvens 2025).
 
 ## Missing data
@@ -96,12 +96,12 @@ The coach can calculate the number from the first night.
 
 ## References
 
-- Fischer D, Klerman EB, Phillips AJK. Measuring sleep regularity: theoretical properties and practical usage of existing metrics. Sleep. 2021;44:zsab103. [doi:10.1093/sleep/zsab103](https://doi.org/10.1093/sleep/zsab103) (abstract)
-- Hirshkowitz M, Whiton K, Albert SM, et al. National Sleep Foundation's sleep time duration recommendations: methodology and results summary. Sleep Health. 2015;1:40-43. [doi:10.1016/j.sleh.2014.12.010](https://doi.org/10.1016/j.sleh.2014.12.010) (abstract)
-- Huang T, Mariani S, Redline S. Sleep irregularity and risk of cardiovascular events. J Am Coll Cardiol. 2020;75:991-999. [doi:10.1016/j.jacc.2019.12.054](https://doi.org/10.1016/j.jacc.2019.12.054) (abstract)
-- Miller DJ, Sargent C, Roach GD. A validation of six wearable devices for estimating sleep, heart rate and heart rate variability in healthy adults. Sensors. 2022;22:6317. [doi:10.3390/s22166317](https://doi.org/10.3390/s22166317) (abstract)
+- Fischer D, Klerman EB, Phillips AJK. Measuring sleep regularity: theoretical properties and practical usage of existing metrics. Sleep. 2021;44:zsab103. [doi:10.1093/sleep/zsab103](https://doi.org/10.1093/sleep/zsab103) (full text)
+- Hirshkowitz M, Whiton K, Albert SM, et al. National Sleep Foundation's sleep time duration recommendations: methodology and results summary. Sleep Health. 2015;1:40-43. [doi:10.1016/j.sleh.2014.12.010](https://doi.org/10.1016/j.sleh.2014.12.010) (full text)
+- Huang T, Mariani S, Redline S. Sleep irregularity and risk of cardiovascular events. J Am Coll Cardiol. 2020;75:991-999. [doi:10.1016/j.jacc.2019.12.054](https://doi.org/10.1016/j.jacc.2019.12.054) (full text)
+- Miller DJ, Sargent C, Roach GD. A validation of six wearable devices for estimating sleep, heart rate and heart rate variability in healthy adults. Sensors. 2022;22:6317. [doi:10.3390/s22166317](https://doi.org/10.3390/s22166317) (full text)
 - Ohayon M, Wickwire EM, Hirshkowitz M, et al. National Sleep Foundation's sleep quality recommendations: first report. Sleep Health. 2017;3:6-19. [doi:10.1016/j.sleh.2016.11.006](https://doi.org/10.1016/j.sleh.2016.11.006) (full text)
-- Robbins R, Weaver MD, Sullivan JP, et al. Accuracy of three commercial wearable devices for sleep tracking in healthy adults. Sensors. 2024;24:6532. [doi:10.3390/s24206532](https://doi.org/10.3390/s24206532) (abstract)
-- Schyvens AM, Peters B, Van Oost NC, et al. A performance validation of six commercial wrist-worn wearable sleep-tracking devices for sleep stage scoring compared to polysomnography. Sleep Adv. 2025;6:zpaf021. [doi:10.1093/sleepadvances/zpaf021](https://doi.org/10.1093/sleepadvances/zpaf021) (abstract)
-- Sletten TL, Weaver MD, Foster RG, et al. The importance of sleep regularity: a consensus statement of the National Sleep Foundation sleep timing and variability panel. Sleep Health. 2023;9:801-820. [doi:10.1016/j.sleh.2023.07.016](https://doi.org/10.1016/j.sleh.2023.07.016) (abstract)
+- Robbins R, Weaver MD, Sullivan JP, et al. Accuracy of three commercial wearable devices for sleep tracking in healthy adults. Sensors. 2024;24:6532. [doi:10.3390/s24206532](https://doi.org/10.3390/s24206532) (full text)
+- Schyvens AM, Peters B, Van Oost NC, et al. A performance validation of six commercial wrist-worn wearable sleep-tracking devices for sleep stage scoring compared to polysomnography. Sleep Adv. 2025;6:zpaf021. [doi:10.1093/sleepadvances/zpaf021](https://doi.org/10.1093/sleepadvances/zpaf021) (full text)
+- Sletten TL, Weaver MD, Foster RG, et al. The importance of sleep regularity: a consensus statement of the National Sleep Foundation sleep timing and variability panel. Sleep Health. 2023;9:801-820. [doi:10.1016/j.sleh.2023.07.016](https://doi.org/10.1016/j.sleh.2023.07.016) (full text)
 - Watson NF, Badr MS, Belenky G, et al. Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep. 2015;38:843. [doi:10.5665/sleep.4716](https://doi.org/10.5665/sleep.4716) (full text)

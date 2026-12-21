@@ -45,7 +45,7 @@ Vermerk: Quelle. Drei Arbeiten drucken diese Formel für Männer und nennen Bani
 
 Der Coach wählt die Formel nach dem Geschlecht aus dem Profil.
 
-Offen: Für Frauen druckt eine Arbeit den Exponenten 1,67 (Ulmer 2019). Für einen anderen ersten Faktor bei Frauen hat das Projekt keine Quelle gefunden, die es lesen konnte. Die Arbeiten sind sich auch beim Jahr der ersten Veröffentlichung nicht einig (1975 oder 1991). Das Projekt muss das Original lesen, bevor es diesen Schritt baut.
+Für Frauen benutzt der Coach 0,86 × e^(1,67 × Anteil) als die letzten beiden Faktoren. Eine Arbeit druckt die Formel für Männer und für Frauen und nennt ein Buchkapitel von Banister aus dem Jahr 1991 als Ursprung (Legall 2024). Das Projekt hat das Buchkapitel nicht gelesen.
 
 ### 4. Strain des Tages
 
@@ -87,19 +87,20 @@ Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein
 
 ## Grenzen
 
-- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse maßen die Uhren beim Krafttraining 7,3 Schläge pro Minute zu niedrig, beim Radfahren 4,6 und auf dem Laufband 0,5 (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis.
+- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis.
 - Eine Quelle, die alle 2 Minuten ein Herzfrequenz-Sample schreibt, liefert einen weniger genauen TRIMP als eine Quelle, die alle 5 Sekunden ein Sample schreibt.
-- Eine andere Methode benutzt die Anstrengung, die der Sportler für eine Einheit angibt, mal die Minuten (Foster 2001). Ein Review von 36 Studien fand sie valide und zuverlässig (Haddad 2017). Der Coach benutzt sie in dieser Version nicht, weil der Nutzer die Anstrengung eintragen muss. Apple schreibt für manche Workouts eine geschätzte Anstrengung. Das Projekt hat keine begutachtete Studie zu dieser Schätzung gefunden.
+- Eine andere Methode benutzt die Anstrengung, die der Sportler für eine Einheit angibt, mal die Minuten (Foster 2001, nach Haddad 2017). Ein Review von 36 Studien fand sie valide und zuverlässig (Haddad 2017). Der Coach benutzt sie in dieser Version nicht, weil der Nutzer die Anstrengung eintragen muss. Apple schreibt für manche Workouts eine geschätzte Anstrengung. Das Projekt hat keine begutachtete Studie zu dieser Schätzung gefunden.
 
 ## Literatur
 
 - Akubat I, Abt G. Intermittent exercise alters the heart rate-blood lactate relationship used for calculating the training impulse (TRIMP) in team sport players. J Sci Med Sport. 2011;14:249-253. [doi:10.1016/j.jsams.2010.12.003](https://doi.org/10.1016/j.jsams.2010.12.003) (Abstract)
 - Crawford DA, Drake NB, Carper MJ, DeBlauw J, Heinrich KM. Validity, reliability, and application of the session-RPE method for quantifying training loads during high intensity functional training. Sports. 2018;6:84. [doi:10.3390/sports6030084](https://doi.org/10.3390/sports6030084) (Volltext)
 - Desgorces FD, Hourcade JC, Dubois R, Toussaint JF, Noirez P. Training load quantification of high intensity exercises: discrepancies between original and alternative methods. PLoS One. 2020;15:e0237027. [doi:10.1371/journal.pone.0237027](https://doi.org/10.1371/journal.pone.0237027) (Volltext)
-- Foster C, Florhaug JA, Franklin J, et al. A new approach to monitoring exercise training. J Strength Cond Res. 2001;15:109-115. [PMID 11708692](https://pubmed.ncbi.nlm.nih.gov/11708692/) (Abstract)
-- Haddad M, Stylianides G, Djaoui L, Dellal A, Chamari K. Session-RPE method for training load monitoring: validity, ecological usefulness, and influencing factors. Front Neurosci. 2017;11:612. [doi:10.3389/fnins.2017.00612](https://doi.org/10.3389/fnins.2017.00612) (Abstract)
+- Foster C, Florhaug JA, Franklin J, et al. A new approach to monitoring exercise training. J Strength Cond Res. 2001;15:109-115. [PMID 11708692](https://pubmed.ncbi.nlm.nih.gov/11708692/) (Abstract, Formel nach Haddad 2017)
+- Haddad M, Stylianides G, Djaoui L, Dellal A, Chamari K. Session-RPE method for training load monitoring: validity, ecological usefulness, and influencing factors. Front Neurosci. 2017;11:612. [doi:10.3389/fnins.2017.00612](https://doi.org/10.3389/fnins.2017.00612) (Volltext)
 - Impellizzeri FM, Tenan MS, Kempton T, Novak A, Coutts AJ. Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. Int J Sports Physiol Perform. 2020;15:907-913. [doi:10.1123/ijspp.2019-0864](https://doi.org/10.1123/ijspp.2019-0864) (Abstract)
+- Legall A, Gaston AF, Fruchart E. Validity of information integration based on subjective and physiological data from a real sports condition: application to the judgment of fatigue in sport. Front Sports Act Living. 2024. [doi:10.3389/fspor.2024.1338883](https://doi.org/10.3389/fspor.2024.1338883) (Volltext)
 - Nes BM, Janszky I, Wisløff U, Støylen A, Karlsen T. Age-predicted maximal heart rate in healthy subjects: the HUNT Fitness Study. Scand J Med Sci Sports. 2013;23:697-704. [doi:10.1111/j.1600-0838.2012.01445.x](https://doi.org/10.1111/j.1600-0838.2012.01445.x) (Abstract)
-- Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol. 2001;37:153-156. [doi:10.1016/S0735-1097(00)01054-8](https://doi.org/10.1016/S0735-1097(00)01054-8) (Abstract)
+- Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol. 2001;37:153-156. [doi:10.1016/S0735-1097(00)01054-8](https://doi.org/10.1016/S0735-1097(00)01054-8) (Volltext)
 - Ulmer JG, Tomkinson GR, Short S, Short M, Fitzgerald JS. Test-retest reliability of TRIMP in collegiate ice hockey players. Biol Sport. 2019;36:191-194. [doi:10.5114/biolsport.2019.84670](https://doi.org/10.5114/biolsport.2019.84670) (Volltext)
 - Zhang Y, Weaver RG, Armstrong B, Burkart S, Zhang S, Beets MW. Validity of wrist-worn photoplethysmography devices to measure heart rate: a systematic review and meta-analysis. J Sports Sci. 2020;38:2021-2034. [doi:10.1080/02640414.2020.1767348](https://doi.org/10.1080/02640414.2020.1767348) (Abstract)

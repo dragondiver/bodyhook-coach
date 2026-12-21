@@ -52,13 +52,13 @@ Vermerk: Konvention.
 
 Der Coach benutzt das Mittel der Nachtwerte der letzten 7 Nächte. Er braucht mindestens 3 Nächte mit einem Wert.
 
-Vermerk: Quelle. Das Mittel einer Woche hing mit der Laufleistung zusammen (r = −0,76), der Wert eines Tages nicht (r = −0,17), bei 10 Sportlern (Plews 2013). Drei Werte pro Woche reichten bei trainierten Triathleten (Plews 2014).
+Vermerk: Quelle. Das Mittel einer Woche hing mit der Laufleistung zusammen (r = −0,76), der Wert eines Tages nicht (r = −0,17), bei 10 Läufern, die sich verbessert hatten (Plews 2013). Drei Werte pro Woche reichten bei trainierten Triathleten. Für Freizeitläufer schätzt dieselbe Arbeit etwa 5 Werte, weil ihre Werte von Tag zu Tag stärker schwanken (Plews 2014). Das Minimum von 3 Nächten hat deshalb nur für trainierte Sportler eine Quelle.
 
 ### 5. Normalbereich
 
 Der Normalbereich ist das Mittel der Baseline plus und minus 0,5 Standardabweichungen der Nachtwerte in der Baseline. Die Baseline sind die 28 Nächte vor den letzten 7 Nächten.
 
-Vermerk: Quelle für die 4 Wochen, das Mittel über 7 Tage und die 0,5 Standardabweichungen (Vesterinen 2016, Javaloyes 2019, nach Manresa-Rocamora 2021). Diese Studien benutzten einen festen Zeitraum von 4 Wochen. Der Coach verschiebt den Zeitraum jeden Tag. Welche der beiden Arten besser ist, ist nicht bekannt (Manresa-Rocamora 2021). Das Minimum von 14 Nächten ist eine Konvention.
+Vermerk: Quelle für die 4 Wochen, das Mittel über 7 Tage und die 0,5 Standardabweichungen (Vesterinen 2016; Javaloyes 2019, nach Manresa-Rocamora 2021). Diese Studien benutzten einen festen Zeitraum von 4 Wochen und berechneten ihn während der Studie einmal neu. Der Coach verschiebt den Zeitraum jeden Tag. Vesterinen 2016 benutzte RMSSD ohne Logarithmus, aus einer Aufzeichnung von 4 Minuten am Morgen. Welche der beiden Arten besser ist, ist nicht bekannt (Manresa-Rocamora 2021). Das Minimum von 14 Nächten ist eine Konvention.
 
 ### 6. Einordnung
 
@@ -93,25 +93,25 @@ Bei `no_baseline` sagt der Coach, wie viele Nächte da sind und wie viele er bra
 ## Grenzen
 
 - Training, das sich nach der Herzfrequenzvariabilität richtet, brachte in einer Metaanalyse nur einen kleinen Vorteil gegenüber einem festen Plan, und der Unterschied war statistisch nicht signifikant (Manresa-Rocamora 2021).
-- Kurze Überlastung erhöhte in einer Metaanalyse den Ruhepuls. Die Änderungen können kleiner sein als die normale Schwankung von Tag zu Tag (Bosquet 2008).
-- Eine Apple Watch maß einen anderen SDNN als ein Brustgurt, mit einem mittleren Fehler von 29 % (O'Grady 2024).
+- Überlastung von höchstens 2 Wochen erhöhte in einer Metaanalyse den Ruhepuls um etwa 4,5 Schläge pro Minute. Längere Überlastung änderte ihn nicht. Die Änderungen können kleiner sein als die normale Schwankung von Tag zu Tag. Die Studien maßen die Herzfrequenz wacher Personen im Liegen, nicht im Schlaf (Bosquet 2008).
+- Eine Apple Watch maß einen anderen SDNN als ein Brustgurt, mit einem mittleren absoluten prozentualen Fehler von 29 %. Die Messungen waren Aufzeichnungen von 5 Minuten am Morgen im Wachen, keine Samples im Schlaf (O'Grady 2024).
 - Eine andere Uhr kann ein anderes Niveau liefern. Nach einem Wechsel der Uhr beginnt die Baseline neu.
 
 ## Literatur
 
 - Bonnet MH, Arand DL. Heart rate variability: sleep stage, time of night, and arousal influences. Electroencephalogr Clin Neurophysiol. 1997. [doi:10.1016/S0921-884X(96)96070-1](https://doi.org/10.1016/S0921-884X(96)96070-1) (Abstract)
-- Bosquet L, Merkari S, Arvisais D, Aubert AE. Is heart rate a convenient tool to monitor over-reaching? A systematic review of the literature. Br J Sports Med. 2008. [doi:10.1136/bjsm.2007.042200](https://doi.org/10.1136/bjsm.2007.042200) (Abstract)
-- Esco MR, Flatt AA. Ultra-short-term heart rate variability indexes at rest and post-exercise in athletes. J Sports Sci Med. 2014;13:535-541. [PMID 25177179](https://pubmed.ncbi.nlm.nih.gov/25177179/) (Abstract)
+- Bosquet L, Merkari S, Arvisais D, Aubert AE. Is heart rate a convenient tool to monitor over-reaching? A systematic review of the literature. Br J Sports Med. 2008. [doi:10.1136/bjsm.2007.042200](https://doi.org/10.1136/bjsm.2007.042200) (Volltext)
+- Esco MR, Flatt AA. Ultra-short-term heart rate variability indexes at rest and post-exercise in athletes. J Sports Sci Med. 2014;13:535-541. [PMID 25177179](https://pubmed.ncbi.nlm.nih.gov/25177179/) (Volltext)
 - Javaloyes A, Sarabia JM, Lamberts RP, Moya-Ramon M. Training prescription guided by heart-rate variability in cycling. Int J Sports Physiol Perform. 2019. [doi:10.1123/ijspp.2018-0122](https://doi.org/10.1123/ijspp.2018-0122) (Abstract, Einzelheiten nach Manresa-Rocamora 2021)
 - Lipponen JA, Tarvainen MP. A robust algorithm for heart rate variability time series artefact correction using novel beat classification. J Med Eng Technol. 2019. [doi:10.1080/03091902.2019.1640306](https://doi.org/10.1080/03091902.2019.1640306) (Abstract)
 - Manresa-Rocamora A, Sarabia JM, Javaloyes A, Flatt AA, Moya-Ramón M. Heart rate variability-guided training for enhancing cardiac-vagal modulation, aerobic fitness, and endurance performance. Int J Environ Res Public Health. 2021. [doi:10.3390/ijerph181910299](https://doi.org/10.3390/ijerph181910299) (Volltext)
-- Miller DJ, Capodilupo JV, Lastella M, et al. Analyzing changes in respiratory rate to predict the risk of COVID-19 infection. PLoS One. 2020. [doi:10.1371/journal.pone.0243693](https://doi.org/10.1371/journal.pone.0243693) (Abstract)
-- O'Grady B, Lambe R, Baldwin M, Acheson T, Doherty C. The validity of Apple Watch Series 9 and Ultra 2 for serial measurements of heart rate variability and resting heart rate. Sensors. 2024. [doi:10.3390/s24196220](https://doi.org/10.3390/s24196220) (Abstract)
-- Plews DJ, Laursen PB, Kilding AE, Buchheit M. Heart rate variability in elite triathletes, is variation in variability the key to effective training? A case comparison. Eur J Appl Physiol. 2012. [doi:10.1007/s00421-012-2354-4](https://doi.org/10.1007/s00421-012-2354-4) (Abstract)
-- Plews DJ, Laursen PB, Kilding AE, Buchheit M. Evaluating training adaptation with heart-rate measures: a methodological comparison. Int J Sports Physiol Perform. 2013. [doi:10.1123/ijspp.8.6.688](https://doi.org/10.1123/ijspp.8.6.688) (Abstract)
-- Plews DJ, Laursen PB, Le Meur Y, Hausswirth C, Kilding AE, Buchheit M. Monitoring training with heart rate-variability: how much compliance is needed for valid assessment? Int J Sports Physiol Perform. 2014. [doi:10.1123/ijspp.2013-0455](https://doi.org/10.1123/ijspp.2013-0455) (Abstract)
-- Ribeiro GS, Neves VR, Deresz LF, et al. Can RR intervals editing and selection techniques interfere with the analysis of heart rate variability? Braz J Phys Ther. 2018. [doi:10.1016/j.bjpt.2018.03.008](https://doi.org/10.1016/j.bjpt.2018.03.008) (Abstract)
+- Miller DJ, Capodilupo JV, Lastella M, et al. Analyzing changes in respiratory rate to predict the risk of COVID-19 infection. PLoS One. 2020. [doi:10.1371/journal.pone.0243693](https://doi.org/10.1371/journal.pone.0243693) (Volltext)
+- O'Grady B, Lambe R, Baldwin M, Acheson T, Doherty C. The validity of Apple Watch Series 9 and Ultra 2 for serial measurements of heart rate variability and resting heart rate. Sensors. 2024. [doi:10.3390/s24196220](https://doi.org/10.3390/s24196220) (Volltext)
+- Plews DJ, Laursen PB, Kilding AE, Buchheit M. Heart rate variability in elite triathletes, is variation in variability the key to effective training? A case comparison. Eur J Appl Physiol. 2012. [doi:10.1007/s00421-012-2354-4](https://doi.org/10.1007/s00421-012-2354-4) (Volltext, Autorenfassung)
+- Plews DJ, Laursen PB, Kilding AE, Buchheit M. Evaluating training adaptation with heart-rate measures: a methodological comparison. Int J Sports Physiol Perform. 2013. [doi:10.1123/ijspp.8.6.688](https://doi.org/10.1123/ijspp.8.6.688) (Volltext, Autorenfassung)
+- Plews DJ, Laursen PB, Le Meur Y, Hausswirth C, Kilding AE, Buchheit M. Monitoring training with heart rate-variability: how much compliance is needed for valid assessment? Int J Sports Physiol Perform. 2014. [doi:10.1123/ijspp.2013-0455](https://doi.org/10.1123/ijspp.2013-0455) (Volltext, Autorenfassung)
+- Ribeiro GS, Neves VR, Deresz LF, et al. Can RR intervals editing and selection techniques interfere with the analysis of heart rate variability? Braz J Phys Ther. 2018. [doi:10.1016/j.bjpt.2018.03.008](https://doi.org/10.1016/j.bjpt.2018.03.008) (Volltext)
 - Shaffer F, Ginsberg JP. An overview of heart rate variability metrics and norms. Front Public Health. 2017;5:258. [doi:10.3389/fpubh.2017.00258](https://doi.org/10.3389/fpubh.2017.00258) (Volltext)
-- Smarr BL, Aschbacher K, Fisher SM, et al. Feasibility of continuous fever monitoring using wearable devices. Sci Rep. 2020. [doi:10.1038/s41598-020-78355-6](https://doi.org/10.1038/s41598-020-78355-6) (Abstract)
+- Smarr BL, Aschbacher K, Fisher SM, et al. Feasibility of continuous fever monitoring using wearable devices. Sci Rep. 2020. [doi:10.1038/s41598-020-78355-6](https://doi.org/10.1038/s41598-020-78355-6) (Volltext)
 - Tegegne BS, Man T, van Roon AM, Snieder H, Riese H. Reference values of heart rate variability from 10-second resting electrocardiograms: the Lifelines Cohort Study. Eur J Prev Cardiol. 2020. [doi:10.1177/2047487319872567](https://doi.org/10.1177/2047487319872567) (Volltext)
-- Vesterinen V, Nummela A, Heikura I, et al. Individual endurance training prescription with heart rate variability. Med Sci Sports Exerc. 2016. [doi:10.1249/MSS.0000000000000910](https://doi.org/10.1249/MSS.0000000000000910) (Abstract, Einzelheiten nach Manresa-Rocamora 2021)
+- Vesterinen V, Nummela A, Heikura I, et al. Individual endurance training prescription with heart rate variability. Med Sci Sports Exerc. 2016. [doi:10.1249/MSS.0000000000000910](https://doi.org/10.1249/MSS.0000000000000910) (Volltext, Autorenfassung)

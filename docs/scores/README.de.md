@@ -75,4 +75,4 @@ Vermerk: Konvention. Samples können spät ankommen, und die App kann ein Sample
 
 ## Literatur
 
-- Doherty C, Baldwin M, Lambe R, Burke D, Altini M. Readiness, recovery, and strain: an evaluation of composite health scores in consumer wearables. Transl Exerc Biomed. 2025. [doi:10.1515/teb-2025-0001](https://doi.org/10.1515/teb-2025-0001) (Abstract)
+- Doherty C, Baldwin M, Lambe R, Burke D, Altini M. Readiness, recovery, and strain: an evaluation of composite health scores in consumer wearables. Transl Exerc Biomed. 2025. [doi:10.1515/teb-2025-0001](https://doi.org/10.1515/teb-2025-0001) (Volltext)
