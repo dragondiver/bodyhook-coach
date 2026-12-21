@@ -69,9 +69,9 @@ Vermerk: Konvention.
 
 ### Speicherung
 
-Diese Regel ist vorgeschlagen. Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
+Diese Regel ist entschieden. Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
 
-Vermerk: Konvention.
+Vermerk: Konvention. Samples können spät ankommen, und die App kann ein Sample löschen. Ein gespeichertes Ergebnis zeigt eine solche Änderung nicht. Ein Ergebnis, das der Coach aus den Samples berechnet, ist immer aktuell.
 
 ## Literatur
 

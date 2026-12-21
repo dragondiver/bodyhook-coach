@@ -69,9 +69,9 @@ Mark: Convention.
 
 ### Storage
 
-This rule is proposed. The coach does not store results. It calculates each score from the samples when a caller asks for it. Each result contains the formula version.
+This rule is decided. The coach does not store results. It calculates each score from the samples when a caller asks for it. Each result contains the formula version.
 
-Mark: Convention.
+Mark: Convention. Samples can arrive late, and the app can delete a sample. A stored result does not show such a change. A result that the coach calculates from the samples is always current.
 
 ## References
 
