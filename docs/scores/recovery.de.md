@@ -2,7 +2,7 @@
 
 [English](recovery.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, 50 ist der Normalwert des Nutzers, und eine Standardabweichung der Baseline sind 50 Punkte (Schritt 7). Die Baseline sind die 28 Nächte vor den letzten 7 Nächten, mit mindestens 14 Nächten (Schritt 5). Alle anderen Schritte sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, 50 ist der Normalwert des Nutzers, und eine Standardabweichung der Baseline sind 50 Punkte (Schritt 7). Die Baseline sind die 28 Nächte vor den letzten 7 Nächten, mit mindestens 14 Nächten (Schritt 5). Die Schritte 1 bis 8 sind entschieden. Die Grund-Codes sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Recovery vergleicht zwei Messwerte aus dem Hauptschlaf mit der Baseline des Nutzers: die Herzfrequenzvariabilität und den Schlafpuls. Recovery vergleicht den Nutzer nicht mit anderen Personen.
 

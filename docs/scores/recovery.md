@@ -2,7 +2,7 @@
 
 [Deutsch](recovery.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, 50 is the normal value of the user, and one standard deviation of the baseline is 50 points (step 7). The baseline is the 28 nights before the last 7 nights, with a minimum of 14 nights (step 5). All other steps are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, 50 is the normal value of the user, and one standard deviation of the baseline is 50 points (step 7). The baseline is the 28 nights before the last 7 nights, with a minimum of 14 nights (step 5). Steps 1 to 8 are decided. The reason codes are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Recovery compares two measurements from the main sleep with the baseline of the user: heart rate variability and sleeping heart rate. It does not compare the user with other persons.
 
