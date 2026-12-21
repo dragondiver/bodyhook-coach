@@ -2,9 +2,9 @@
 
 [Deutsch](sleep.de.md)
 
-Status: draft. All steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. All steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
-Sleep rates the main sleep of a night against published limits for adults. It uses three parts: duration, efficiency and regularity. The sleep stages are in the result as measurements, but they do not change the number.
+Sleep rates the main sleep of a night against published thresholds for adults. It uses three parts: duration, efficiency and regularity. The sleep stages are in the result as measurements, but they do not change the number.
 
 ## Inputs
 
@@ -12,17 +12,17 @@ Sleep rates the main sleep of a night against published limits for adults. It us
 |---|---|
 | `sleep` | Main sleep, with the stages `awake`, `asleep_unspecified`, `asleep_core`, `asleep_deep`, `asleep_rem` |
 
-The [overview](README.md#main-sleep) says how the coach finds the main sleep.
+The [overview](README.md#main-sleep) says how the coach finds the main sleep. The coach does not use `in_bed` samples, because not each source writes them.
 
 ## Measurements
 
 | Measurement | Calculation |
 |---|---|
 | Sleep duration | Sum of all `asleep_*` samples in the main sleep |
-| Time awake | Sum of all `awake` samples in the main sleep |
-| Sleep efficiency | Sleep duration / (sleep duration + time awake) |
-| Awakenings | Number of `awake` samples that are longer than 5 minutes |
 | Sleep onset | Start of the first `asleep_*` sample of the main sleep |
+| Time awake after sleep onset | Sum of all `awake` samples in the main sleep that start after the sleep onset |
+| Sleep efficiency | Sleep duration / (sleep duration + time awake after sleep onset) |
+| Long awakenings | Number of `awake` samples after the sleep onset that are longer than 5 minutes |
 | Stages | Minutes and share of core, deep and REM sleep |
 
 ## Steps
@@ -41,22 +41,22 @@ A sleep efficiency of 85 % or more shows good sleep quality at each age. For adu
 
 Part for efficiency = 100 at 85 % or more, 0 at 74 % or less, and a straight line between the two values.
 
-Mark: Source for the two limits. The straight line is a convention.
+Mark: Source for the two thresholds. The straight line is a convention.
 
-The same source gives limits for two more measurements. The result shows them, but they do not change the number, because they measure nearly the same as the efficiency:
+The same study gives thresholds for two more measurements. The result shows them, but they do not change the number, because they measure nearly the same as the efficiency:
 
 - Time awake after sleep onset: 20 minutes or less shows good sleep quality.
-- Awakenings that are longer than 5 minutes: 1 or less shows good sleep quality, 2 or less for adults of 65 years or more.
+- Long awakenings: 1 or less shows good sleep quality, 2 or less for adults of 65 years or more.
 
 ### 3. Regularity
 
-Regularity is the standard deviation of the sleep onset in the last 7 nights. It needs a minimum of 5 nights.
+Regularity is the standard deviation of the sleep onset in the last 7 nights. It needs a minimum of 5 nights. The coach uses the clock time of the sleep onset in the time zone of the user. A sleep onset at 00:30 is 60 minutes later than a sleep onset at 23:30.
 
-In a cohort study, persons with a standard deviation of more than 90 minutes had approximately two times the risk of cardiovascular disease of persons with 30 minutes or less (hazard ratio 2.11, Huang 2020). An expert panel agreed that regular sleep times are important for health (Sletten 2023).
+A cohort study compared persons with a standard deviation of more than 90 minutes with persons with 30 minutes or less. The first group had approximately two times the risk of cardiovascular disease (hazard ratio 2.11, Huang 2020). An expert panel agreed that regular sleep times are important for health (Sletten 2023).
 
 Part for regularity = 100 at 30 minutes or less, 0 at 90 minutes or more, and a straight line between the two values.
 
-Mark: Source for the measurement and the two limits. The straight line and the minimum of 5 nights are conventions. One paper says that the standard deviation needs more than one week of data (Fischer 2021). The coach uses 7 nights, as the cohort study did.
+Mark: Source for the measurement and the two thresholds. The straight line and the minimum of 5 nights are conventions. One paper says that the standard deviation needs more than one week of data (Fischer 2021). The coach uses 7 nights, as the cohort study did.
 
 ### 4. Number
 
@@ -70,7 +70,7 @@ Mark: Convention. The project found no published, validated formula that puts sl
 
 The result gives the minutes and the share of each stage. The stages do not change the number.
 
-Published limits are available: for adults, 21 to 30 % REM sleep and 16 to 20 % deep sleep show good sleep quality, and 5 % or less deep sleep does not (Ohayon 2017). The coach does not use them, because a watch does not measure the stages accurately:
+Published thresholds are available. For adults, 21 to 30 % REM sleep and 16 to 20 % deep sleep show good sleep quality. 5 % or less deep sleep does not (Ohayon 2017). The coach does not use these thresholds, because a watch does not measure the stages accurately:
 
 - An Apple Watch Series 8 correctly found 95 % or more of the time asleep, but it measured 43 minutes less deep sleep than the laboratory (Robbins 2024).
 - For four stages, the agreement of an Apple Watch Series 6 with the laboratory was low (kappa 0.20, Miller 2022).
@@ -89,9 +89,9 @@ The coach can calculate the number from the first night.
 
 ## Limits
 
-- The published definition of sleep efficiency divides the sleep duration by the time in bed. A watch does not record the time in bed. The coach uses the time from the start to the end of the main sleep. This time does not contain the time before sleep onset. Thus the efficiency of the coach is higher than the efficiency of the definition.
-- The coach cannot measure the time before sleep onset. The source has a limit for it (Ohayon 2017), but the coach does not use it.
-- Watches find sleep better than they find time awake. In one study, they correctly found 29 to 52 % of the time awake (Schyvens 2025). Thus the time awake of the coach can be too low.
+- The published definition of sleep efficiency divides the sleep duration by the time in bed. Not each source records the time in bed. The coach uses the time from the sleep onset to the end of the main sleep. This time does not contain the time before the sleep onset. Thus the efficiency of the coach is higher than the efficiency of the definition.
+- The coach cannot measure the time before sleep onset. The study has a threshold for it (Ohayon 2017), but the coach does not use it.
+- Watches find sleep better than they find time awake. In one study, they correctly found 29 to 52 % of the time awake (Schyvens 2025). Thus the time awake after sleep onset can be too low.
 - Naps do not change the number.
 
 ## References

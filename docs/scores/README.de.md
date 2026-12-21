@@ -17,7 +17,7 @@ Bodyhook Coach ist kein Medizinprodukt. Ein Score beschreibt Messwerte. Er ist k
 | Teil | Bedeutung |
 |---|---|
 | Messwerte | Die Werte, die die Berechnung benutzt, mit Einheit |
-| Einordnung | Der Messwert im Vergleich mit dem Normalbereich des Nutzers oder mit einer veröffentlichten Grenze |
+| Einordnung | Der Messwert im Vergleich mit dem Normalbereich des Nutzers oder mit einer veröffentlichten Schwelle |
 | Zahl | Eine Zahl von 0 bis 100 |
 | Grund-Code | Die Ursache, wenn der Coach einen Teil nicht berechnen kann |
 | Formelversion | Die Version der Berechnung, aus der das Ergebnis stammt |
@@ -45,7 +45,7 @@ Diese Regeln sind vorgeschlagen.
 
 Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers.
 
-Vermerk: Konvention. Herzfrequenz-Samples haben im Datenformat keine Zeitzone. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
+Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zone` im Datenformat optional ist. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
 
 ### Hauptschlaf
 
@@ -58,6 +58,12 @@ Vermerk: Konvention.
 ### Baseline
 
 Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
+
+### Profil
+
+Das Profil ist eine lokale Datei des Nutzers. Es ist geplant und nicht gebaut. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
+
+Vermerk: Konvention.
 
 ### Speicherung
 

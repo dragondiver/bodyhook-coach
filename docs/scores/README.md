@@ -17,7 +17,7 @@ Bodyhook Coach is not a medical device. A score describes measurements. It is no
 | Part | Meaning |
 |---|---|
 | Measurements | The values that the calculation uses, with their units |
-| Rating | The measurement compared with the normal range of the user or with a published limit |
+| Rating | The measurement compared with the normal range of the user or with a published threshold |
 | Number | A number from 0 to 100 |
 | Reason code | The cause, if the coach cannot calculate a part |
 | Formula version | The version of the calculation that made the result |
@@ -45,7 +45,7 @@ These rules are proposed.
 
 A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user.
 
-Mark: Convention. Heart rate samples have no time zone in the data format. During a journey to a different time zone, the start of the day can be incorrect by some hours.
+Mark: Convention. Many samples have no time zone, because the field `time_zone` is optional in the data format. During a journey to a different time zone, the start of the day can be incorrect by some hours.
 
 ### Main sleep
 
@@ -58,6 +58,12 @@ Mark: Convention.
 ### Baseline
 
 The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14 nights with a value. The [recovery document](recovery.md) gives the sources.
+
+### Profile
+
+The profile is a local file of the user. It is planned and not built. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
+
+Mark: Convention.
 
 ### Storage
 

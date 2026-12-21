@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Berechnung der Zahl ist offen (Schritt 6). Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -43,6 +43,8 @@ TRIMP des Workouts = Summe aus Minuten × Anteil × 0,64 × e^(1,92 × Anteil)
 
 Vermerk: Quelle. Drei Arbeiten drucken diese Formel für Männer und nennen Banister als Ursprung (Ulmer 2019, Desgorces 2020, Crawford 2018). Der Faktor mit e steigt mit der Herzfrequenz so wie das Laktat im Blut (Akubat 2011). Das Maximum von 5 Minuten ist eine Konvention.
 
+Der Coach wählt die Formel nach dem Geschlecht aus dem Profil.
+
 Offen: Für Frauen druckt eine Arbeit den Exponenten 1,67 (Ulmer 2019). Für einen anderen ersten Faktor bei Frauen hat das Projekt keine Quelle gefunden, die es lesen konnte. Die Arbeiten sind sich auch beim Jahr der ersten Veröffentlichung nicht einig (1975 oder 1991). Das Projekt muss das Original lesen, bevor es diesen Schritt baut.
 
 ### 4. Strain des Tages
@@ -72,7 +74,7 @@ Offen. Die Berechnung der Zahl für Strain ist nicht entschieden. Das Projekt ha
 | Keine Baseline und kein Ruhepuls im Profil | Kein Ergebnis | `no_resting_heart_rate` |
 | Tag ohne Workout | Strain ist 0 | keiner |
 
-Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen.
+Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein Ruhepuls da ist: aus einer Baseline oder aus dem Profil.
 
 ## Grenzen
 

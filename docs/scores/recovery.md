@@ -8,7 +8,7 @@ Recovery compares two measurements from the main sleep with the baseline of the 
 
 ## Why the coach compares with the baseline
 
-Heart rate variability is very different between healthy persons, and it decreases with age. In 84,772 adults, RMSSD of men from 25 to 29 years was between 10 ms and 173 ms (2nd to 98th percentile). The median was 42 ms at 25 to 29 years and 21 ms at 55 to 59 years (Tegegne 2020). Normal values from recordings of different length are not interchangeable (Shaffer 2017). The project found no normal values for 60-second recordings of a watch during sleep.
+Heart rate variability is very different between healthy persons, and it decreases with age. A study measured RMSSD in 84,772 adults with an electrocardiogram of 10 seconds at rest. For men from 25 to 29 years, RMSSD was between 10 ms and 173 ms (2nd to 98th percentile). The median for men was 42 ms at 25 to 29 years and 21 ms at 55 to 59 years (Tegegne 2020). Normal values from recordings of different length are not interchangeable (Shaffer 2017). The project found no normal values for 60-second recordings of a watch during sleep.
 
 The training studies that this document uses compare each athlete with the baseline of that athlete (Vesterinen 2016, Javaloyes 2019).
 
@@ -32,7 +32,7 @@ RMSSD is the root mean square of the differences between successive intervals of
 
 - The coach calculates no interval across a gap in the recording. This is a rule of the [data format](../format.md).
 - It removes an interval that is less than 300 ms or more than 2000 ms. Mark: Convention.
-- It removes an interval that is more than 20 % different from the interval before it. Mark: Convention. One study used the same limit (Ribeiro 2018). A published method with a limit that changes with time is available (Lipponen 2019). The project does not use it in this version.
+- It removes an interval that is more than 20 % different from the interval before it. Mark: Convention. One study used the same threshold (Ribeiro 2018). A published method with a threshold that changes with time is available (Lipponen 2019). The project does not use it in this version.
 
 A watch records a series of approximately 60 seconds. For recordings at rest, RMSSD from 60 seconds agreed with RMSSD from 5 minutes in 23 athletes (Esco 2014). The project found no study for 60-second recordings at random times during sleep. Heart rate variability changes with the sleep stage (Bonnet 1997), so one series is not accurate.
 
@@ -71,13 +71,13 @@ The coach gives one rating for RMSSD and one for the sleeping heart rate: below,
 3. The coach calculates the mean of the two z values. If one measurement is missing, it uses the other measurement and adds a reason code.
 4. Number = 50 + 25 × z, with a minimum of 0 and a maximum of 100.
 
-Mark: Convention. 50 is the normal value of the user. The normal range is from 37 to 63. The two measurements have equal weight because no study gives a weight.
+Mark: Convention. 50 is the normal value of the user. For one measurement, the normal range is from 37.5 to 62.5. The number can be different from the two ratings, because it uses the mean of the two z values. The mean of 7 nights changes less than the value of one night, so the number is seldom far from 50. The two measurements have equal weight because no study gives a weight.
 
 ### 8. Hints
 
 The coach gives a hint if the respiratory rate or the wrist temperature of a night is more than 2 standard deviations away from the mean of the baseline. These values do not change the number.
 
-Mark: studies support a change from the personal baseline as a sign of illness (Miller 2020 for respiratory rate, Smarr 2020 for temperature). The limit of 2 standard deviations is a convention. The project found no published formula that puts these values into a recovery score.
+Mark: studies support a change from the personal baseline as a sign of illness (Miller 2020 for respiratory rate, Smarr 2020 for temperature). The threshold of 2 standard deviations is a convention. The project found no published formula that puts these values into a recovery score.
 
 ## Missing data
 

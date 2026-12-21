@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. All steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. The calculation of the number is open (step 6). All steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -43,6 +43,8 @@ TRIMP of the workout = sum of minutes × fraction × 0.64 × e^(1.92 × fraction
 
 Mark: Source. Three papers print this formula for men and give Banister as its origin (Ulmer 2019, Desgorces 2020, Crawford 2018). The factor with e increases with the heart rate in the same way as the lactate in the blood (Akubat 2011). The maximum of 5 minutes is a convention.
 
+The coach uses the sex from the profile to select the formula.
+
 Open: for women, one paper prints the exponent 1.67 (Ulmer 2019). The project did not find a source that it could read for a different first factor for women. The papers also do not agree on the year of the original publication (1975 or 1991). The project must read the original before it builds this step.
 
 ### 4. Strain of the day
@@ -72,7 +74,7 @@ Open. The calculation of the number for strain is not decided. The project found
 | No baseline and no resting heart rate in the profile | No result | `no_resting_heart_rate` |
 | Day without a workout | Strain is 0 | none |
 
-The coach can calculate strain from the first workout with heart rate.
+The coach can calculate strain from the first workout with heart rate, if a resting heart rate is available: from a baseline or from the profile.
 
 ## Limits
 

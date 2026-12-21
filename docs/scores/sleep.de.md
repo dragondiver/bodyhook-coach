@@ -2,9 +2,9 @@
 
 [English](sleep.md)
 
-Stand: Entwurf. Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
-Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Grenzen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
+Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Schwellen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
 
 ## Eingaben
 
@@ -12,17 +12,17 @@ Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Grenzen für Erw
 |---|---|
 | `sleep` | Hauptschlaf, mit den Phasen `awake`, `asleep_unspecified`, `asleep_core`, `asleep_deep`, `asleep_rem` |
 
-In der [Übersicht](README.de.md#hauptschlaf) steht, wie der Coach den Hauptschlaf findet.
+In der [Übersicht](README.de.md#hauptschlaf) steht, wie der Coach den Hauptschlaf findet. Der Coach benutzt `in_bed`-Samples nicht, weil nicht jede Quelle sie schreibt.
 
 ## Messwerte
 
 | Messwert | Berechnung |
 |---|---|
 | Schlafdauer | Summe aller `asleep_*`-Samples im Hauptschlaf |
-| Wachzeit | Summe aller `awake`-Samples im Hauptschlaf |
-| Schlafeffizienz | Schlafdauer / (Schlafdauer + Wachzeit) |
-| Aufwachen | Anzahl der `awake`-Samples, die länger als 5 Minuten sind |
 | Einschlafzeit | Beginn des ersten `asleep_*`-Samples im Hauptschlaf |
+| Wachzeit nach dem Einschlafen | Summe aller `awake`-Samples im Hauptschlaf, die nach der Einschlafzeit beginnen |
+| Schlafeffizienz | Schlafdauer / (Schlafdauer + Wachzeit nach dem Einschlafen) |
+| Langes Aufwachen | Anzahl der `awake`-Samples nach der Einschlafzeit, die länger als 5 Minuten sind |
 | Phasen | Minuten und Anteil von Kern-, Tief- und REM-Schlaf |
 
 ## Schritte
@@ -41,22 +41,22 @@ Eine Schlafeffizienz von 85 % oder mehr zeigt in jedem Alter gute Schlafqualitä
 
 Teil für die Effizienz = 100 bei 85 % oder mehr, 0 bei 74 % oder weniger, dazwischen eine gerade Linie.
 
-Vermerk: Quelle für die beiden Grenzen. Die gerade Linie ist eine Konvention.
+Vermerk: Quelle für die beiden Schwellen. Die gerade Linie ist eine Konvention.
 
-Dieselbe Quelle nennt Grenzen für zwei weitere Messwerte. Das Ergebnis zeigt sie, sie ändern die Zahl aber nicht, weil sie fast dasselbe messen wie die Effizienz:
+Dieselbe Studie nennt Schwellen für zwei weitere Messwerte. Das Ergebnis zeigt sie, sie ändern die Zahl aber nicht, weil sie fast dasselbe messen wie die Effizienz:
 
 - Wachzeit nach dem Einschlafen: 20 Minuten oder weniger zeigen gute Schlafqualität an.
-- Aufwachen für mehr als 5 Minuten: 1-mal oder weniger zeigt gute Schlafqualität an, ab 65 Jahren 2-mal oder weniger.
+- Langes Aufwachen: 1-mal oder weniger zeigt gute Schlafqualität an, ab 65 Jahren 2-mal oder weniger.
 
 ### 3. Regelmäßigkeit
 
-Die Regelmäßigkeit ist die Standardabweichung der Einschlafzeit in den letzten 7 Nächten. Sie braucht mindestens 5 Nächte.
+Die Regelmäßigkeit ist die Standardabweichung der Einschlafzeit in den letzten 7 Nächten. Sie braucht mindestens 5 Nächte. Der Coach benutzt die Uhrzeit der Einschlafzeit in der Zeitzone des Nutzers. Eine Einschlafzeit um 00:30 Uhr liegt 60 Minuten nach einer Einschlafzeit um 23:30 Uhr.
 
-In einer Kohortenstudie hatten Personen mit einer Standardabweichung von mehr als 90 Minuten ungefähr das doppelte Risiko für Herz-Kreislauf-Erkrankungen wie Personen mit 30 Minuten oder weniger (Hazard Ratio 2,11, Huang 2020). Ein Expertengremium war sich einig, dass regelmäßige Schlafzeiten für die Gesundheit wichtig sind (Sletten 2023).
+Eine Kohortenstudie verglich Personen mit einer Standardabweichung über 90 Minuten mit Personen mit höchstens 30 Minuten. Die erste Gruppe hatte ungefähr das doppelte Risiko für Herz-Kreislauf-Erkrankungen (Hazard Ratio 2,11, Huang 2020). Ein Expertengremium war sich einig, dass regelmäßige Schlafzeiten für die Gesundheit wichtig sind (Sletten 2023).
 
 Teil für die Regelmäßigkeit = 100 bei 30 Minuten oder weniger, 0 bei 90 Minuten oder mehr, dazwischen eine gerade Linie.
 
-Vermerk: Quelle für den Messwert und die beiden Grenzen. Die gerade Linie und das Minimum von 5 Nächten sind Konventionen. Eine Arbeit sagt, dass die Standardabweichung mehr als eine Woche Daten braucht (Fischer 2021). Der Coach benutzt 7 Nächte, wie die Kohortenstudie.
+Vermerk: Quelle für den Messwert und die beiden Schwellen. Die gerade Linie und das Minimum von 5 Nächten sind Konventionen. Eine Arbeit sagt, dass die Standardabweichung mehr als eine Woche Daten braucht (Fischer 2021). Der Coach benutzt 7 Nächte, wie die Kohortenstudie.
 
 ### 4. Zahl
 
@@ -70,7 +70,7 @@ Vermerk: Konvention. Das Projekt hat keine veröffentlichte, validierte Formel g
 
 Das Ergebnis nennt die Minuten und den Anteil jeder Phase. Die Phasen ändern die Zahl nicht.
 
-Es gibt veröffentlichte Grenzen: Bei Erwachsenen zeigen 21 bis 30 % REM-Schlaf und 16 bis 20 % Tiefschlaf gute Schlafqualität an, 5 % oder weniger Tiefschlaf keine gute (Ohayon 2017). Der Coach benutzt sie nicht, weil eine Uhr die Phasen nicht genau misst:
+Es gibt veröffentlichte Schwellen. Bei Erwachsenen zeigen 21 bis 30 % REM-Schlaf und 16 bis 20 % Tiefschlaf gute Schlafqualität an. 5 % oder weniger Tiefschlaf zeigen sie nicht an (Ohayon 2017). Der Coach benutzt diese Schwellen nicht, weil eine Uhr die Phasen nicht genau misst:
 
 - Eine Apple Watch Series 8 erkannte 95 % oder mehr der Schlafzeit richtig, maß aber 43 Minuten weniger Tiefschlaf als das Labor (Robbins 2024).
 - Bei vier Phasen stimmte eine Apple Watch Series 6 nur schwach mit dem Labor überein (Kappa 0,20, Miller 2022).
@@ -89,9 +89,9 @@ Der Coach kann die Zahl ab der ersten Nacht berechnen.
 
 ## Grenzen
 
-- Die veröffentlichte Definition der Schlafeffizienz teilt die Schlafdauer durch die Zeit im Bett. Eine Uhr zeichnet die Zeit im Bett nicht auf. Der Coach benutzt die Zeit vom Beginn bis zum Ende des Hauptschlafs. Diese Zeit enthält die Zeit vor dem Einschlafen nicht. Die Effizienz des Coachs ist deshalb höher als die Effizienz der Definition.
-- Der Coach kann die Zeit vor dem Einschlafen nicht messen. Die Quelle hat eine Grenze dafür (Ohayon 2017), der Coach benutzt sie aber nicht.
-- Uhren erkennen Schlaf besser als Wachzeit. In einer Studie erkannten sie 29 bis 52 % der Wachzeit richtig (Schyvens 2025). Die Wachzeit des Coachs kann deshalb zu niedrig sein.
+- Die veröffentlichte Definition der Schlafeffizienz teilt die Schlafdauer durch die Zeit im Bett. Nicht jede Quelle zeichnet die Zeit im Bett auf. Der Coach benutzt die Zeit von der Einschlafzeit bis zum Ende des Hauptschlafs. Diese Zeit enthält die Zeit vor dem Einschlafen nicht. Die Effizienz des Coachs ist deshalb höher als die Effizienz der Definition.
+- Der Coach kann die Zeit vor dem Einschlafen nicht messen. Die Studie hat eine Schwelle dafür (Ohayon 2017), der Coach benutzt sie aber nicht.
+- Uhren erkennen Schlaf besser als Wachzeit. In einer Studie erkannten sie 29 bis 52 % der Wachzeit richtig (Schyvens 2025). Die Wachzeit nach dem Einschlafen kann deshalb zu niedrig sein.
 - Nickerchen ändern die Zahl nicht.
 
 ## Literatur

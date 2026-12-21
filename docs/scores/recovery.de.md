@@ -8,7 +8,7 @@ Recovery vergleicht zwei Messwerte aus dem Hauptschlaf mit der Baseline des Nutz
 
 ## Warum der Coach mit der Baseline vergleicht
 
-Die Herzfrequenzvariabilität ist zwischen gesunden Personen sehr verschieden, und sie sinkt mit dem Alter. Bei 84.772 Erwachsenen lag RMSSD bei Männern von 25 bis 29 Jahren zwischen 10 ms und 173 ms (2. bis 98. Perzentil). Der Median war 42 ms mit 25 bis 29 Jahren und 21 ms mit 55 bis 59 Jahren (Tegegne 2020). Normwerte aus Aufzeichnungen verschiedener Länge sind nicht austauschbar (Shaffer 2017). Das Projekt hat keine Normwerte für 60-Sekunden-Aufzeichnungen einer Uhr im Schlaf gefunden.
+Die Herzfrequenzvariabilität ist zwischen gesunden Personen sehr verschieden, und sie sinkt mit dem Alter. Eine Studie maß RMSSD bei 84.772 Erwachsenen mit einem EKG von 10 Sekunden in Ruhe. Bei Männern von 25 bis 29 Jahren lag RMSSD zwischen 10 ms und 173 ms (2. bis 98. Perzentil). Der Median der Männer war 42 ms mit 25 bis 29 Jahren und 21 ms mit 55 bis 59 Jahren (Tegegne 2020). Normwerte aus Aufzeichnungen verschiedener Länge sind nicht austauschbar (Shaffer 2017). Das Projekt hat keine Normwerte für 60-Sekunden-Aufzeichnungen einer Uhr im Schlaf gefunden.
 
 Die Trainingsstudien, die dieses Dokument benutzt, vergleichen jeden Sportler mit seiner eigenen Baseline (Vesterinen 2016, Javaloyes 2019).
 
@@ -32,7 +32,7 @@ RMSSD ist die Wurzel aus dem Mittel der quadrierten Unterschiede zwischen aufein
 
 - Der Coach berechnet keinen Abstand über eine Lücke in der Aufzeichnung. Das ist eine Regel des [Datenformats](../format.de.md).
 - Er entfernt einen Abstand, der kleiner als 300 ms oder größer als 2000 ms ist. Vermerk: Konvention.
-- Er entfernt einen Abstand, der sich um mehr als 20 % vom Abstand davor unterscheidet. Vermerk: Konvention. Eine Studie benutzte dieselbe Grenze (Ribeiro 2018). Es gibt ein veröffentlichtes Verfahren mit einer Grenze, die sich mit der Zeit ändert (Lipponen 2019). Das Projekt benutzt es in dieser Version nicht.
+- Er entfernt einen Abstand, der sich um mehr als 20 % vom Abstand davor unterscheidet. Vermerk: Konvention. Eine Studie benutzte dieselbe Schwelle (Ribeiro 2018). Es gibt ein veröffentlichtes Verfahren mit einer Schwelle, die sich mit der Zeit ändert (Lipponen 2019). Das Projekt benutzt es in dieser Version nicht.
 
 Eine Uhr zeichnet eine Serie von ungefähr 60 Sekunden auf. Bei Aufzeichnungen in Ruhe stimmte RMSSD aus 60 Sekunden bei 23 Sportlern mit RMSSD aus 5 Minuten überein (Esco 2014). Für 60-Sekunden-Aufzeichnungen zu zufälligen Zeiten im Schlaf hat das Projekt keine Studie gefunden. Die Herzfrequenzvariabilität ändert sich mit der Schlafphase (Bonnet 1997), deshalb ist eine einzelne Serie nicht genau.
 
@@ -71,13 +71,13 @@ Der Coach gibt eine Einordnung für RMSSD und eine für den Schlafpuls: unter, i
 3. Der Coach berechnet das Mittel der beiden z-Werte. Fehlt ein Messwert, benutzt er den anderen und fügt einen Grund-Code hinzu.
 4. Zahl = 50 + 25 × z, mindestens 0 und höchstens 100.
 
-Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Der Normalbereich reicht von 37 bis 63. Die beiden Messwerte haben gleiches Gewicht, weil keine Studie ein Gewicht nennt.
+Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Für einen einzelnen Messwert reicht der Normalbereich von 37,5 bis 62,5. Die Zahl kann von den beiden Einordnungen abweichen, weil sie das Mittel der beiden z-Werte benutzt. Das Mittel über 7 Nächte schwankt weniger als der Wert einer Nacht, die Zahl liegt deshalb selten weit von 50. Die beiden Messwerte haben gleiches Gewicht, weil keine Studie ein Gewicht nennt.
 
 ### 8. Hinweise
 
 Der Coach gibt einen Hinweis, wenn die Atemfrequenz oder die Handgelenkstemperatur einer Nacht mehr als 2 Standardabweichungen vom Mittel der Baseline entfernt ist. Diese Werte ändern die Zahl nicht.
 
-Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen einer Erkrankung (Miller 2020 für die Atemfrequenz, Smarr 2020 für die Temperatur). Die Grenze von 2 Standardabweichungen ist eine Konvention. Das Projekt hat keine veröffentlichte Formel gefunden, die diese Werte in einen Recovery-Score einrechnet.
+Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen einer Erkrankung (Miller 2020 für die Atemfrequenz, Smarr 2020 für die Temperatur). Die Schwelle von 2 Standardabweichungen ist eine Konvention. Das Projekt hat keine veröffentlichte Formel gefunden, die diese Werte in einen Recovery-Score einrechnet.
 
 ## Fehlende Daten
 
