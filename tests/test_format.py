@@ -161,6 +161,9 @@ def test_required_status_fields(field):
         {"samples_unusable": {"date": -1}},
         {"samples_unusable": {"": 1}},
         {"last_processed_at": "2030-01-15T19:41:07+01:00"},
+        {"batches_failed": -1},
+        {"last_error": ""},
+        {"last_error": 5},
     ],
 )
 def test_wrong_status_values_are_rejected(change):
@@ -184,3 +187,8 @@ def test_format_documents_have_the_same_structure():
         assert len(re.findall(pattern, english, re.MULTILINE)) == len(
             re.findall(pattern, german, re.MULTILINE)
         ), pattern
+
+
+def test_failed_status_is_valid():
+    failed = STATUS_EXAMPLE | {"batches_failed": 1, "batches_pending": 3, "last_error": "database_error"}
+    assert STATUS_VALIDATOR.is_valid(failed)

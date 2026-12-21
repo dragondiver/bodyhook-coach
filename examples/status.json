@@ -5,8 +5,13 @@
   "batches_stored": 120,
   "batches_processed": 118,
   "batches_pending": 2,
+  "batches_failed": 0,
   "samples_saved": 98210,
   "deletions_applied": 14,
-  "samples_unusable": { "end_before_start": 3, "date": 1 },
-  "last_processed_at": "2030-01-15T19:41:07.512Z"
+  "samples_unusable": {
+    "end_before_start": 3,
+    "date": 1
+  },
+  "last_processed_at": "2030-01-15T19:41:07.512Z",
+  "last_error": null
 }

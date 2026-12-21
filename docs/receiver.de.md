@@ -4,6 +4,8 @@
 
 Stand: Entwurf. Bis zum ersten Release der App kann sich der Empfänger ändern.
 
+Der Empfänger folgt dem neuen [Datenformat](format.de.md) noch nicht: Er prüft jedes Sample, bevor er mit `200` antwortet, er hat keine Statusanfrage, und er benutzt `batch_id` nicht so, wie Regel 3 es sagt. Issue #7 ändert das.
+
 Der Empfänger nimmt die Batches der Bodyhook-App an und speichert sie in einer SQLite-Datenbank. Er folgt den Regeln im [Datenformat](format.de.md). Scores berechnet er noch nicht.
 
 Der Empfänger spricht reines HTTP. TLS beherrscht er nicht. Die App schickt jeden Batch über HTTPS, also stelle einen Reverse-Proxy mit Zertifikat vor den Empfänger, zum Beispiel Caddy oder nginx. Der Token steht in jeder Anfrage, veröffentliche den Empfänger deshalb nie ohne TLS.

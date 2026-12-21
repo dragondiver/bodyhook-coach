@@ -4,6 +4,8 @@
 
 Status: draft. The receiver can change until the first release of the app.
 
+The receiver does not follow the new [data format](format.md) yet: it checks each sample before it replies with `200`, it has no status request, and it does not use `batch_id` as rule 3 says. Issue #7 changes that.
+
 The receiver takes the batches of the Bodyhook app and saves them in a SQLite database. It follows the rules in the [data format](format.md). It does not calculate scores yet.
 
 The receiver speaks plain HTTP. It does not do TLS. The app sends each batch with HTTPS, so put a reverse proxy with a certificate in front of the receiver, for example Caddy or nginx. The token is in each request, so never publish the receiver without TLS.
