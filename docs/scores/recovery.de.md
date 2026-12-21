@@ -43,7 +43,9 @@ Der Nachtwert ist das Mittel des natürlichen Logarithmus von RMSSD aller Serien
 
 Vermerk: Der Logarithmus hat eine Quelle (Plews 2012). Das Minimum von 2 Serien ist eine Konvention.
 
-Vorgeschlagen: Der Coach benutzt die Herzschlagserien aller Quellen. Offene Frage: nur die Quelle des Hauptschlafs benutzen?
+Der Coach benutzt nur die Herzschlagserien der Quelle des Hauptschlafs dieser Nacht. Die Quelle ist das Paar `bundle_id` und `product_type`, wie beim Hauptschlaf. Eine Nacht, deren Quelle keine Serien hat, hat keinen Wert, und der Coach benutzt nicht die Serien einer anderen Quelle.
+
+Vermerk: Konvention. Eine Nacht hat für ihren Hauptschlaf eine Quelle. Bei zwei Geräten kämen Werte verschiedener Höhe in ein Mittel, und ein Wert, den zwei Apps schreiben, zählte zweimal.
 
 ### 3. Schlafpuls
 
@@ -51,7 +53,7 @@ Der Schlafpuls ist das Mittel aller `heart_rate`-Samples im Hauptschlaf. Eine Na
 
 Vermerk: Konvention.
 
-Vorgeschlagen: Der Coach benutzt die `heart_rate`-Samples aller Quellen. Offene Frage: nur die Quelle des Hauptschlafs benutzen?
+Der Coach benutzt nur die `heart_rate`-Samples der Quelle des Hauptschlafs dieser Nacht. Eine Nacht, deren Quelle keine `heart_rate`-Samples hat, hat keinen Wert, und der Coach benutzt nicht die Samples einer anderen Quelle. Die 30 Samples sind 30 Samples dieser einen Quelle.
 
 ### 4. Mittel über 7 Nächte
 
@@ -84,7 +86,7 @@ Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Eine Standardabweichung 
 
 ### 8. Hinweise
 
-Der Coach gibt einen Hinweis, wenn die Atemfrequenz oder die Handgelenkstemperatur einer Nacht mehr als 2 Standardabweichungen vom Mittel der Baseline entfernt ist. Diese Werte ändern die Zahl nicht.
+Der Coach gibt einen Hinweis, wenn die Atemfrequenz oder die Handgelenkstemperatur einer Nacht mehr als 2 Standardabweichungen vom Mittel der Baseline entfernt ist. Diese Werte ändern die Zahl nicht. Jeder davon kommt nur von der Quelle des Hauptschlafs dieser Nacht, wie in Schritt 2 und 3.
 
 Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen einer Erkrankung (Miller 2020 für die Atemfrequenz, Smarr 2020 für die Temperatur). Die Schwelle von 2 Standardabweichungen ist eine Konvention. Das Projekt hat keine veröffentlichte Formel gefunden, die diese Werte in einen Recovery-Score einrechnet.
 

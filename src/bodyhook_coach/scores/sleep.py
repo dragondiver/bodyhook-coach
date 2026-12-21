@@ -9,11 +9,13 @@ from datetime import date, datetime, timedelta
 
 from .day import day_of, night_day, resolve_zone
 
-FORMULA_VERSION = "sleep-measurements-1"
+FORMULA_VERSION = "sleep-measurements-2"
 
 JOIN_GAP = timedelta(minutes=60)  # samples that are less than this apart form one block
 LONG_AWAKENING = timedelta(minutes=5)  # an awakening is long if it is longer than this
 ASLEEP_STAGES = ("asleep_unspecified", "asleep_core", "asleep_deep", "asleep_rem")
+# A source that writes one of these stages can also find the time awake (docs/scores/sleep.md).
+AWAKE_CAPABLE_STAGES = ("asleep_core", "asleep_deep", "asleep_rem")
 NO_SLEEP = "no_sleep"  # reason code of docs/scores/sleep.md
 
 
@@ -64,8 +66,13 @@ class MainSleep:
     onset: datetime
     duration_s: float  # sum of the asleep_* samples
     awake_after_onset_s: float
-    efficiency: float | None  # duration / (duration + awake after onset); None without awake samples
+    efficiency: (
+        float | None
+    )  # duration / (duration + awake after onset); None if `can_measure_awake` is false
     has_awake_samples: bool  # the block has at least one `awake` sample, before or after onset
+    # The source can find the time awake: the block has an `awake` sample or a stage sample (core,
+    # deep, REM). With no `awake` sample, the efficiency is then 1.0 by convention and not measured.
+    can_measure_awake: bool
     time_zone: str  # the zone that decided the day; use it to turn the onset into local clock time
     truncated: bool  # the block may continue before the loaded samples, so the onset can be wrong
     long_awakenings: int
@@ -116,6 +123,16 @@ def _block_day(block: Block, default_time_zone: str) -> date:
     return night_day(block.end, block.time_zone, default_time_zone)
 
 
+def can_measure_time_awake(block: Block) -> bool:
+    """The rule for a block without `awake` samples (docs/scores/sleep.md, "Missing data").
+
+    A source that writes core, deep or REM samples can also find the time awake. No `awake` sample
+    then means a time awake of 0 and an efficiency of 1.0. A source that writes only
+    `asleep_unspecified` cannot find it, so the efficiency is None. This is the one place of the rule.
+    """
+    return any(s.stage == "awake" or s.stage in AWAKE_CAPABLE_STAGES for s in block.samples)
+
+
 def measure(block: Block, default_time_zone: str = "UTC", window_start: datetime | None = None) -> MainSleep:
     """The measurements of docs/scores/sleep.md for one block of one source.
 
@@ -133,6 +150,7 @@ def measure(block: Block, default_time_zone: str = "UTC", window_start: datetime
     }
     total = duration + awake_total
     has_awake = any(s.stage == "awake" for s in block.samples)
+    can_measure_awake = can_measure_time_awake(block)
     return MainSleep(
         source=block.samples[0].source,
         start=block.start,
@@ -140,8 +158,9 @@ def measure(block: Block, default_time_zone: str = "UTC", window_start: datetime
         onset=onset,
         duration_s=_seconds(duration),
         awake_after_onset_s=_seconds(awake_total),
-        efficiency=_seconds(duration) / _seconds(total) if has_awake else None,
+        efficiency=_seconds(duration) / _seconds(total) if can_measure_awake else None,
         has_awake_samples=has_awake,
+        can_measure_awake=can_measure_awake,
         time_zone=resolve_zone(block.time_zone, default_time_zone).key,
         truncated=window_start is not None and block.start - window_start < JOIN_GAP,
         long_awakenings=sum(1 for s in awake_after if s.end - s.start > LONG_AWAKENING),

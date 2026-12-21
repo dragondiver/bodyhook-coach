@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from .sleep import ASLEEP_STAGES, MainSleep, Nap, SleepDay
 
-SLEEP_SCORE_FORMULA_VERSION = "sleep-1"
+SLEEP_SCORE_FORMULA_VERSION = "sleep-2"
 
 DEFAULT_TARGET_HOURS = 7.0  # lower limit of the target for adults and for older adults (step 1)
 # Step 2
@@ -125,12 +125,14 @@ def regularity(days: Sequence[SleepDay], day: date) -> tuple[float | None, int]:
 
 
 def number_without_awake_samples(sleep: MainSleep) -> str | None:
-    """The rule for a source that writes no `awake` samples: `no_awake_samples` and no number.
+    """`no_awake_samples` if the source cannot find the time awake, else None.
 
-    The table "Missing data" in docs/scores/sleep.md says this. The user has not confirmed it
-    yet. If it changes, it changes here and nowhere else.
+    A source that writes core, deep or REM samples can: no `awake` sample means 0 minutes awake, and
+    the night gets its number. A source with `asleep_unspecified` only cannot: no number. The rule
+    itself is `can_measure_time_awake` in sleep.py; the table "Missing data" in docs/scores/sleep.md
+    describes it.
     """
-    return None if sleep.has_awake_samples else NO_AWAKE_SAMPLES
+    return None if sleep.can_measure_awake else NO_AWAKE_SAMPLES
 
 
 def _stages(sleep: MainSleep) -> dict[str, Stage]:

@@ -7,11 +7,13 @@ The reader (reader.py) loads the samples. This module only calculates.
 import math
 import statistics
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 
-RECOVERY_FORMULA_VERSION = "recovery-1"
+from .sleep import Source
+
+RECOVERY_FORMULA_VERSION = "recovery-2"
 
 # Step 1. Mark: Convention.
 MIN_INTERVAL_MS = 300.0
@@ -46,6 +48,7 @@ class HeartbeatSeries:
     start: datetime
     beats: tuple[float, ...]  # seconds after `start`
     gaps: tuple[int, ...] = ()  # index of each beat that comes after a gap
+    source: Source | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,15 @@ class Reading:
     start: datetime
     end: datetime
     value: float
+    source: Source | None = None
+
+
+class _AllSources:
+    def __repr__(self) -> str:
+        return "ALL_SOURCES"
+
+
+ALL_SOURCES = _AllSources()  # `NightData.source`: no filter, the samples of all sources count
 
 
 @dataclass(frozen=True)
@@ -69,6 +81,10 @@ class NightData:
     heart_rates: Sequence[Reading] = ()
     respiratory_rates: Sequence[Reading] = ()
     wrist_temperatures: Sequence[Reading] = ()
+    # The source of the main sleep. Only samples of this source count for the night (series, heart
+    # rate, respiratory rate, wrist temperature). No default: a caller that wants no filter passes
+    # `ALL_SOURCES`.
+    source: Source | _AllSources = field(kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -155,8 +171,21 @@ def _inside(start: datetime, night: NightData) -> bool:
     return night.start <= start < night.end
 
 
+def _from_main_source(sample: HeartbeatSeries | Reading, night: NightData) -> bool:
+    """Convention (docs/scores/recovery.md): a night uses the source of its main sleep only."""
+    return night.source is ALL_SOURCES or sample.source == night.source
+
+
+def _night_heart_rates(night: NightData) -> list[Reading]:
+    return [r for r in night.heart_rates if _inside(r.start, night) and _from_main_source(r, night)]
+
+
 def _night_ln_rmssd(night: NightData) -> list[float]:
-    return [math.log(r) for s in night.series if _inside(s.start, night) and (r := rmssd(s)) is not None]
+    return [
+        math.log(r)
+        for s in night.series
+        if _inside(s.start, night) and _from_main_source(s, night) and (r := rmssd(s)) is not None
+    ]
 
 
 def night_hrv(night: NightData) -> float | None:
@@ -167,7 +196,7 @@ def night_hrv(night: NightData) -> float | None:
 
 def night_heart_rate(night: NightData) -> float | None:
     """Step 3: the mean of the `heart_rate` samples in the main sleep. At least 30 samples."""
-    values = [r.value for r in night.heart_rates if _inside(r.start, night)]
+    values = [r.value for r in _night_heart_rates(night)]
     return statistics.fmean(values) if len(values) >= MIN_HEART_RATE_SAMPLES else None
 
 
@@ -176,7 +205,11 @@ def _overlapping_mean(readings: Sequence[Reading], night: NightData) -> float | 
     sample covers the whole night and can start before the first sleep sample.
     """
     values = [
-        r.value for r in readings if r.start < night.end and (r.end > night.start or r.start >= night.start)
+        r.value
+        for r in readings
+        if r.start < night.end
+        and (r.end > night.start or r.start >= night.start)
+        and _from_main_source(r, night)
     ]
     return statistics.fmean(values) if values else None
 
@@ -285,7 +318,7 @@ def recovery(day: date, nights: Mapping[date, NightData | None]) -> RecoveryResu
         night_count=len(_night_ln_rmssd(today)),
         night_value_ms=math.exp(hrv.night_value) if hrv.night_value is not None else None,
     )
-    heart_rate = replace(heart_rate, night_count=sum(1 for r in today.heart_rates if _inside(r.start, today)))
+    heart_rate = replace(heart_rate, night_count=len(_night_heart_rates(today)))
     hints = tuple(
         h
         for h in (

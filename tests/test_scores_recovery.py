@@ -5,15 +5,18 @@ a series with intervals that alternate between 800 ms and 800 ms + x has RMSSD x
 """
 
 import math
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
 from bodyhook_coach.scores.recovery import (
+    ALL_SOURCES,
     RECOVERY_FORMULA_VERSION,
     HeartbeatSeries,
     NightData,
     Reading,
+    _AllSources,
     _has_no_value,
     measure,
     night_heart_rate,
@@ -22,6 +25,7 @@ from bodyhook_coach.scores.recovery import (
     recovery,
     rmssd,
 )
+from bodyhook_coach.scores.sleep import Source
 
 DAY = date(2030, 3, 31)
 T0 = datetime(2030, 3, 30, 22, 0, tzinfo=UTC)
@@ -68,7 +72,7 @@ def night(
     )
     resp = [Reading(start + timedelta(hours=1), end, respiratory)] if respiratory is not None else []
     temp = [Reading(start, end, temperature)] if temperature is not None else []
-    return NightData(start, end, two, hr, resp, temp)
+    return NightData(start, end, two, hr, resp, temp, source=ALL_SOURCES)
 
 
 # Deviations of the 28 baseline nights: six at +d, six at -d, sixteen at 0. Mean 0. The sum of
@@ -156,16 +160,22 @@ def test_night_value_is_the_mean_of_the_natural_logarithms():
             series(alternating(10), start=T0 + timedelta(hours=1)),
             series(alternating(100), start=T0 + timedelta(hours=2)),
         ],
+        source=ALL_SOURCES,
     )
     assert night_hrv(n) == pytest.approx(1.5 * math.log(10))
 
 
 def test_a_night_with_one_series_has_no_value():
-    n = NightData(T0, T0 + timedelta(hours=8), [series(alternating(10), start=T0 + timedelta(hours=1))])
+    n = NightData(
+        T0,
+        T0 + timedelta(hours=8),
+        [series(alternating(10), start=T0 + timedelta(hours=1))],
+        source=ALL_SOURCES,
+    )
     assert night_hrv(n) is None
     # A second series without a result does not count as a series.
     junk = series([250, 250, 250], start=T0 + timedelta(hours=2))
-    assert night_hrv(NightData(n.start, n.end, [*n.series, junk])) is None
+    assert night_hrv(NightData(n.start, n.end, [*n.series, junk], source=ALL_SOURCES)) is None
 
 
 def test_series_outside_the_main_sleep_do_not_count():
@@ -173,8 +183,11 @@ def test_series_outside_the_main_sleep_do_not_count():
         series(alternating(10), start=T0 + timedelta(hours=1)),
         series(alternating(10), start=T0 - timedelta(minutes=1)),
     ]
-    assert night_hrv(NightData(T0, T0 + timedelta(hours=8), two)) is None
-    assert night_hrv(NightData(T0 - timedelta(minutes=1), T0 + timedelta(hours=8), two)) is not None
+    assert night_hrv(NightData(T0, T0 + timedelta(hours=8), two, source=ALL_SOURCES)) is None
+    assert (
+        night_hrv(NightData(T0 - timedelta(minutes=1), T0 + timedelta(hours=8), two, source=ALL_SOURCES))
+        is not None
+    )
 
 
 def test_sleeping_heart_rate_needs_30_samples_inside_the_sleep():
@@ -185,22 +198,26 @@ def test_sleeping_heart_rate_needs_30_samples_inside_the_sleep():
         ]
 
     end = T0 + timedelta(hours=8)
-    assert night_heart_rate(NightData(T0, end, heart_rates=readings(29))) is None
-    assert night_heart_rate(NightData(T0, end, heart_rates=readings(30))) == 60.0
+    assert night_heart_rate(NightData(T0, end, heart_rates=readings(29), source=ALL_SOURCES)) is None
+    assert night_heart_rate(NightData(T0, end, heart_rates=readings(30), source=ALL_SOURCES)) == 60.0
     # 20 samples of 50 and 10 of 80 inside, and a sample of 200 before the sleep that does not count.
     mixed = (
         readings(20, 50.0)
         + readings(10, 80.0, timedelta(minutes=30))
         + [Reading(T0 - timedelta(minutes=1), T0, 200.0)]
     )
-    assert night_heart_rate(NightData(T0, end, heart_rates=mixed)) == pytest.approx((20 * 50 + 10 * 80) / 30)
+    assert night_heart_rate(NightData(T0, end, heart_rates=mixed, source=ALL_SOURCES)) == pytest.approx(
+        (20 * 50 + 10 * 80) / 30
+    )
 
 
 def test_a_series_at_the_end_of_the_main_sleep_does_not_belong_to_it():
     end = T0 + timedelta(hours=8)
     two = [series(alternating(10), start=T0), series(alternating(10), start=end)]
-    assert night_hrv(NightData(T0, end, two)) is None  # the second one starts when the sleep ends
-    assert night_hrv(NightData(T0, end + timedelta(milliseconds=1), two)) is not None
+    assert (
+        night_hrv(NightData(T0, end, two, source=ALL_SOURCES)) is None
+    )  # the second one starts when the sleep ends
+    assert night_hrv(NightData(T0, end + timedelta(milliseconds=1), two, source=ALL_SOURCES)) is not None
 
 
 # --- Steps 4 to 6 --------------------------------------------------------------------------------
@@ -477,6 +494,7 @@ def test_the_night_of_the_day_gives_counts_and_rmssd_in_ms():
             series(alternating(100), start=n.start + timedelta(hours=2)),
         ],
         n.heart_rates,
+        source=ALL_SOURCES,
     )
     nights = {d: night(d, ln_rmssd=4.6, heart_rate=60.0) for d in week_days(DAY)[1:]} | {DAY: two}
     result = recovery(DAY, nights)
@@ -524,7 +542,143 @@ def test_the_heart_rate_count_of_the_night_counts_only_samples_inside_the_sleep(
     outside = [
         Reading(base.start - timedelta(minutes=m), base.start - timedelta(minutes=m), 90.0) for m in (1, 60)
     ] + [Reading(base.end, base.end, 90.0), Reading(base.end + timedelta(hours=1), base.end, 90.0)]
-    padded = NightData(base.start, base.end, base.series, [*base.heart_rates, *outside])
+    padded = NightData(base.start, base.end, base.series, [*base.heart_rates, *outside], source=ALL_SOURCES)
     result = recovery(DAY, {DAY: padded})
     assert result.heart_rate.night_count == 30
     assert result.heart_rate.night_value == pytest.approx(60.0)  # the 90s are not in the mean either
+
+
+# --- The source of the main sleep ----------------------------------------------------------------
+
+WATCH = Source("com.example.watch", "Watch0,0")
+PHONE = Source("com.example.phone", "iPhone0,0")
+WATCH_OTHER_MODEL = Source("com.example.watch", "Watch9,9")
+
+
+def tag(n: NightData, source: Source, main: Source | _AllSources = ALL_SOURCES) -> NightData:
+    """The same night with every sample from `source`. `main`: the source of the main sleep."""
+    return NightData(
+        n.start,
+        n.end,
+        [replace(s, source=source) for s in n.series],
+        [replace(r, source=source) for r in n.heart_rates],
+        [replace(r, source=source) for r in n.respiratory_rates],
+        [replace(r, source=source) for r in n.wrist_temperatures],
+        source=main,
+    )
+
+
+def merge(main: NightData, other: NightData) -> NightData:
+    """One night with the samples of both. The source of the main sleep is the one of `main`."""
+    return NightData(
+        main.start,
+        main.end,
+        [*main.series, *other.series],
+        [*main.heart_rates, *other.heart_rates],
+        [*main.respiratory_rates, *other.respiratory_rates],
+        [*main.wrist_temperatures, *other.wrist_temperatures],
+        source=main.source,
+    )
+
+
+def two_devices(day: date, watch_hr: float, phone_hr: float, **kwargs) -> NightData:
+    watch = tag(night(day, ln_rmssd=4.6, heart_rate=watch_hr, **kwargs), WATCH, WATCH)
+    phone = tag(night(day, ln_rmssd=6.0, heart_rate=phone_hr), PHONE, WATCH)
+    return merge(watch, phone)
+
+
+def test_a_night_uses_only_the_samples_of_the_source_of_its_main_sleep():
+    # Watch: 30 samples of 60. Phone: 30 samples of 90. Over both sources the mean would be 75 and
+    # the count 60. The phone has 2 series of ln RMSSD 6.0; over both sources the mean would be 5.3.
+    n = two_devices(DAY, 60.0, 90.0)
+    assert night_heart_rate(n) == pytest.approx(60.0)
+    assert night_hrv(n) == pytest.approx(4.6)
+    result = recovery(DAY, {DAY: n})
+    assert result.heart_rate.night_count == 30
+    assert result.heart_rate.night_value == pytest.approx(60.0)
+    assert result.hrv.night_count == 2
+
+
+def _only_from(source: Source) -> NightData:
+    """A night of the main-sleep source WATCH whose samples all come from `source`."""
+    n = two_devices(DAY, 60.0, 90.0)
+    return NightData(
+        n.start,
+        n.end,
+        [replace(s, source=source) for s in n.series],
+        [replace(r, source=source) for r in n.heart_rates],
+        source=WATCH,
+    )
+
+
+def test_same_bundle_id_with_another_product_type_is_not_the_main_sleep_source():
+    other = _only_from(WATCH_OTHER_MODEL)
+    assert night_heart_rate(other) is None and night_hrv(other) is None
+    assert night_heart_rate(_only_from(WATCH)) is not None  # control: the same source counts
+
+
+def test_same_product_type_with_another_bundle_id_is_not_the_main_sleep_source():
+    other = _only_from(Source("com.example.other", WATCH.product_type))
+    assert night_heart_rate(other) is None and night_hrv(other) is None
+
+
+def test_the_main_source_without_heart_rate_gives_no_value_and_does_not_fall_back():
+    # The watch writes series with a varying HRV. The phone writes 30 heart rate samples each night.
+    hrv = values(DAY, 4.6, 0.3, 4.65)
+    nights = {}
+    for d, v in hrv.items():
+        watch = tag(night(d, ln_rmssd=v), WATCH, WATCH)
+        nights[d] = merge(watch, tag(night(d, heart_rate=70.0), PHONE, WATCH))
+    assert night_heart_rate(nights[DAY]) is None
+    result = recovery(DAY, nights)
+    assert result.heart_rate.night_count == 0
+    assert result.heart_rate.night_value is None
+    assert result.reason == "no_heart_rate"  # the HRV gives the number, the heart rate has no night
+    assert result.number == pytest.approx(62.5)  # HRV z = (4.65 - 4.6) / 0.2 = 0.25: 50 + 50 * 0.25
+
+
+def test_the_main_source_without_series_gives_no_hrv_and_the_right_reason():
+    hr = values(DAY, 60.0, 3.0, 58.5)
+    nights = {}
+    for d, v in hr.items():
+        watch = tag(night(d, heart_rate=v), WATCH, WATCH)
+        nights[d] = merge(watch, tag(night(d, ln_rmssd=4.6), PHONE, WATCH))
+    assert night_hrv(nights[DAY]) is None
+    result = recovery(DAY, nights)
+    assert result.hrv.night_count == 0
+    assert result.hrv.night_value is None
+    assert result.reason == "no_heartbeat_series"
+    assert result.number == pytest.approx(87.5)  # heart rate z = (58.5 - 60) / 2 = -0.75: 50 + 50 * 0.75
+
+
+def test_the_hints_use_only_the_source_of_the_main_sleep():
+    # Baseline: respiratory rate 15 +- 0.3 (SD 0.2). The watch reads 15 on the day, the phone 30.
+    # Over both sources the mean of the day would be 22.5 and would give a hint.
+    resp = values(DAY, 15.0, 0.3, 15.0)
+    nights = {}
+    for d, v in resp.items():
+        watch = tag(night(d, respiratory=v), WATCH, WATCH)
+        phone = tag(night(d, respiratory=30.0), PHONE, WATCH) if d == DAY else tag(night(d), PHONE, WATCH)
+        nights[d] = merge(watch, phone)
+    assert recovery(DAY, nights).hints == ()
+    # Control: the same extreme reading from the main source gives the hint.
+    nights[DAY] = tag(night(DAY, respiratory=30.0), WATCH, WATCH)
+    assert [h.kind for h in recovery(DAY, nights).hints] == ["respiratory_rate"]
+
+
+def test_the_wrist_temperature_hint_uses_only_the_source_of_the_main_sleep():
+    temp = values(DAY, 36.0, 0.3, 36.0)
+    nights = {}
+    for d, v in temp.items():
+        watch = tag(night(d, temperature=v), WATCH, WATCH)
+        phone = tag(night(d, temperature=40.0), PHONE, WATCH) if d == DAY else tag(night(d), PHONE, WATCH)
+        nights[d] = merge(watch, phone)
+    assert recovery(DAY, nights).hints == ()
+
+
+def test_a_night_with_all_sources_is_not_filtered():
+    n = merge(tag(night(DAY, heart_rate=60.0), WATCH), tag(night(DAY, heart_rate=90.0), PHONE))
+    assert n.source is ALL_SOURCES
+    assert night_heart_rate(
+        NightData(n.start, n.end, heart_rates=n.heart_rates, source=ALL_SOURCES)
+    ) == pytest.approx(75.0)

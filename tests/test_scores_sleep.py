@@ -216,12 +216,44 @@ def test_zero_length_samples_are_ignored_and_one_bad_block_does_not_abort_a_rang
     assert [d.reason for d in days] == ["no_sleep", None]
 
 
-def test_efficiency_is_none_without_awake_samples():
-    samples = [s(utc(14, 21), 480)]
+def test_stages_without_awake_samples_give_zero_time_awake_and_efficiency_one():
+    samples = [s(utc(14, 21), 480)]  # asleep_core only, no awake sample
     main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
     assert main.has_awake_samples is False
+    assert main.can_measure_awake is True
+    assert main.awake_after_onset_s == 0
+    assert main.efficiency == 1.0
+    assert main.duration_s == 480 * 60
+
+
+def test_unspecified_without_awake_samples_has_no_efficiency_but_the_other_measurements():
+    samples = [s(utc(14, 21), 480, "asleep_unspecified")]
+    main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
+    assert main.has_awake_samples is False
+    assert main.can_measure_awake is False
     assert main.efficiency is None
     assert main.duration_s == 480 * 60
+    assert main.onset == utc(14, 21)
+    assert main.stages_s["asleep_unspecified"] == 480 * 60
+
+
+def test_unspecified_plus_one_stage_sample_without_awake_samples_has_efficiency_one():
+    samples = [s(utc(14, 21), 420, "asleep_unspecified"), s(utc(15, 4), 60, "asleep_rem")]
+    main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
+    assert main.can_measure_awake is True
+    assert main.efficiency == 1.0
+    assert main.duration_s == 480 * 60
+
+
+def test_unspecified_with_awake_samples_has_a_measured_efficiency():
+    samples = [
+        s(utc(14, 21), 220, "asleep_unspecified"),
+        s(utc(15, 0, 40), 20, "awake"),
+        s(utc(15, 1), 260, "asleep_unspecified"),
+    ]
+    main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
+    assert main.has_awake_samples is True and main.can_measure_awake is True
+    assert main.efficiency == 480 / 500
 
 
 def test_awake_sample_before_onset_sets_has_awake_but_efficiency_is_one():

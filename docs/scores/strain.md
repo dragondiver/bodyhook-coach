@@ -35,6 +35,10 @@ Mark: Convention. The formula of Banister uses the resting heart rate. The paper
 
 Proposed: The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples, as in the recovery.
 
+The sleeping heart rate of a night comes only from the source of the main sleep of that night, as in the recovery.
+
+Proposed: The `heart_rate` samples inside a workout are not filtered by source. Step 3 gives the rule for them.
+
 ### 3. Training impulse of one workout
 
 For each `heart_rate` sample in the workout:

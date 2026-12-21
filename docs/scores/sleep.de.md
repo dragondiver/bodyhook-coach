@@ -21,7 +21,7 @@ In der [Übersicht](README.de.md#hauptschlaf) steht, wie der Coach den Hauptschl
 | Schlafdauer | Summe aller `asleep_*`-Samples im Hauptschlaf |
 | Einschlafzeit | Beginn des ersten `asleep_*`-Samples im Hauptschlaf |
 | Wachzeit nach dem Einschlafen | Summe aller `awake`-Samples im Hauptschlaf, die nach der Einschlafzeit beginnen |
-| Schlafeffizienz | Schlafdauer / (Schlafdauer + Wachzeit nach dem Einschlafen) |
+| Schlafeffizienz | Schlafdauer / (Schlafdauer + Wachzeit nach dem Einschlafen). Eine Quelle, die Phasen und kein `awake`-Sample schreibt, hat eine Wachzeit von 0 und eine Effizienz von 100 % (Schritt 2). |
 | Langes Aufwachen | Anzahl der `awake`-Samples nach der Einschlafzeit, die länger als 5 Minuten sind |
 | Phasen | Minuten und Anteil von Kern-, Tief- und REM-Schlaf |
 
@@ -42,6 +42,13 @@ Eine Schlafeffizienz von 85 % oder mehr zeigt in jedem Alter gute Schlafqualitä
 Teil für die Effizienz = 100 bei 85 % oder mehr, 0 bei 74 % oder weniger, dazwischen eine gerade Linie.
 
 Vermerk: Quelle für die beiden Schwellen. Die gerade Linie ist eine Konvention.
+
+Eine Nacht kann kein `awake`-Sample haben. Es gibt zwei Fälle:
+
+- Die Quelle hat im Hauptschlaf mindestens ein `asleep_core`-, `asleep_deep`- oder `asleep_rem`-Sample geschrieben. Eine Quelle, die Phasen schreibt, kann auch die Wachzeit erkennen. Die Wachzeit nach dem Einschlafen ist 0 Minuten, die Effizienz ist 100 %, und die Nacht bekommt ihre Zahl wie jede andere Nacht.
+- Die Quelle hat nur `asleep_unspecified`-Samples geschrieben. Diese Quelle kann die Wachzeit nicht erkennen. Die Effizienz ist nicht bekannt, und die Nacht hat keine Zahl (Grund-Code `no_awake_samples`). Der Coach gibt weiter die Dauer, die Regelmäßigkeit und die anderen Messwerte.
+
+Vermerk: Konvention. Das Ergebnis sagt, ob eine Nacht ein `awake`-Sample hat (`has_awake_samples`) und ob die Quelle die Wachzeit erkennen kann (`can_measure_awake`). So unterscheidet ein Nutzer gemessene 100 % von angenommenen 100 %. Eine Uhr erkennt nur einen Teil der Wachzeit (29 bis 52 % in Schyvens 2025), deshalb kann eine Effizienz von 100 % zu hoch sein.
 
 Dieselbe Studie nennt Schwellen für zwei weitere Messwerte. Das Ergebnis zeigt sie, sie ändern die Zahl aber nicht, weil sie fast dasselbe messen wie die Effizienz:
 
@@ -82,7 +89,8 @@ Es gibt veröffentlichte Schwellen. Bei Erwachsenen zeigen 21 bis 30 % REM-Schla
 |---|---|---|
 | Keine Schlaf-Samples an dem Tag | Kein Ergebnis | `no_sleep` |
 | Quelle ohne Phasen (nur `asleep_unspecified`) | Die Phasen fehlen, die Zahl bleibt | `no_stages` |
-| Quelle ohne `awake`-Samples | Nur die Dauer, keine Effizienz, keine Zahl | `no_awake_samples` |
+| Quelle mit Phasen (Kern, Tief oder REM) und ohne `awake`-Samples | Wachzeit 0, Effizienz 100 %, die Zahl bleibt | keiner |
+| Quelle nur mit `asleep_unspecified` und ohne `awake`-Samples | Dauer, Regelmäßigkeit und die anderen Messwerte, keine Effizienz, keine Zahl | `no_awake_samples` |
 | Weniger als 5 Nächte in den letzten 7 Nächten | Zahl ohne Regelmäßigkeit | `no_regularity` |
 | Vorgeschlagen: Der Hauptschlaf kann vor den geladenen Samples beginnen (`truncated`) | Die Teile, keine Zahl | `sleep_truncated` |
 

@@ -43,7 +43,9 @@ The night value is the mean of the natural logarithm of RMSSD of all series in t
 
 Mark: the logarithm has a source (Plews 2012). The minimum of 2 series is a convention.
 
-Proposed: the coach uses the heartbeat series of all sources. Open question: use only the source of the main sleep?
+The coach uses only the heartbeat series of the source of the main sleep of that night. The source is the pair `bundle_id` and `product_type`, as for the main sleep. A night whose source has no series has no value, and the coach does not use the series of another source.
+
+Mark: Convention. A night has one source for its main sleep. With two devices, values of different levels would go into one mean, and a value that two apps both write would count two times.
 
 ### 3. Sleeping heart rate
 
@@ -51,7 +53,7 @@ The sleeping heart rate is the mean of all `heart_rate` samples in the main slee
 
 Mark: Convention.
 
-Proposed: the coach uses the `heart_rate` samples of all sources. Open question: use only the source of the main sleep?
+The coach uses only the `heart_rate` samples of the source of the main sleep of that night. A night whose source has no heart rate samples has no value, and the coach does not use the samples of another source. The 30 samples are 30 samples of this one source.
 
 ### 4. Mean of 7 nights
 
@@ -84,7 +86,7 @@ Mark: Convention. 50 is the normal value of the user. One standard deviation of 
 
 ### 8. Hints
 
-The coach gives a hint if the respiratory rate or the wrist temperature of a night is more than 2 standard deviations away from the mean of the baseline. These values do not change the number.
+The coach gives a hint if the respiratory rate or the wrist temperature of a night is more than 2 standard deviations away from the mean of the baseline. These values do not change the number. Each of them comes only from the source of the main sleep of that night, as in steps 2 and 3.
 
 Mark: studies support a change from the personal baseline as a sign of illness (Miller 2020 for respiratory rate, Smarr 2020 for temperature). The threshold of 2 standard deviations is a convention. The project found no published formula that puts these values into a recovery score.
 

@@ -35,6 +35,10 @@ Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten,
 
 Vorgeschlagen: Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples, wie bei Recovery.
 
+Der Schlafpuls einer Nacht kommt nur von der Quelle des Hauptschlafs dieser Nacht, wie bei Recovery.
+
+Vorgeschlagen: Die `heart_rate`-Samples im Workout werden nicht nach Quelle gefiltert. Schritt 3 gibt die Regel dafür.
+
 ### 3. Trainingsimpuls eines Workouts
 
 Für jedes `heart_rate`-Sample im Workout:

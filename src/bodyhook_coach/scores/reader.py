@@ -55,16 +55,22 @@ def format_time(instant: datetime) -> str:
     return instant.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def parse_source(data: dict) -> Source:
+    """The source identity of a sample: `bundle_id` and `product_type`, the same for each type."""
+    source = data.get("source") or {}
+    return Source(source.get("bundle_id", ""), source.get("product_type"))
+
+
 def to_sample(raw: str) -> SleepSample | None:
     data = json.loads(raw)
-    source = data.get("source") or {}
+    source = parse_source(data)  # first: a row that is not an object raises here and is skipped
     if "stage" not in data:
         return None
     return SleepSample(
         start=parse_time(data["start"]),
         end=parse_time(data["end"]),
         stage=data["stage"],
-        source=Source(source.get("bundle_id", ""), source.get("product_type")),
+        source=source,
         time_zone=data.get("time_zone"),
     )
 
@@ -130,7 +136,7 @@ def parse_series(raw: str) -> HeartbeatSeries | None:
     beats, gaps = data["beats"], data.get("gaps", [])
     if not all(_number(b) for b in beats) or not all(isinstance(g, int) for g in gaps):
         raise ValueError("beats or gaps are not usable")
-    return HeartbeatSeries(parse_time(data["start"]), tuple(beats), tuple(gaps))
+    return HeartbeatSeries(parse_time(data["start"]), tuple(beats), tuple(gaps), parse_source(data))
 
 
 def parse_reading(raw: str) -> Reading | None:
@@ -139,7 +145,7 @@ def parse_reading(raw: str) -> Reading | None:
         return None
     if not _number(data["value"]):  # also NaN and infinity
         raise ValueError("value is not a finite number")
-    return Reading(parse_time(data["start"]), parse_time(data["end"]), data["value"])
+    return Reading(parse_time(data["start"]), parse_time(data["end"]), data["value"], parse_source(data))
 
 
 def _load(
@@ -197,6 +203,7 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
         nights[d] = NightData(
             start=sleep.start,
             end=sleep.end,
+            source=sleep.source,
             series=_load(
                 store,
                 "heartbeat_series",
@@ -291,6 +298,7 @@ def read_strain(store: Store, day: date, profile: Profile) -> StrainResult:
                 nights[d.day] = NightData(
                     start,
                     finish,
+                    source=d.main_sleep.source,
                     heart_rates=_load(
                         store, "heart_rate", start, finish, parse_reading, MAX_VITAL_SAMPLE_LENGTH, skipped
                     ),
