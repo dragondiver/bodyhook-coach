@@ -16,9 +16,23 @@ def test_code_blocks_and_structure_are_the_same():
     headings = re.compile(r"^#+ ", re.MULTILINE)
     assert len(headings.findall(english)) == len(headings.findall(german))
     codes = re.compile(r"^\| `(\d{3})` ", re.MULTILINE)
-    assert codes.findall(english) == codes.findall(german) == ["200", "400", "401", "408", "413", "503"]
+    assert (
+        codes.findall(english)
+        == codes.findall(german)
+        == [
+            *["200", "400", "401", "408", "413", "503"],  # POST /ingest
+            *["200", "400", "401", "503"],  # GET /ingest
+        ]
+    )
 
 
 def test_readmes_link_the_documentation():
     assert "docs/receiver.md" in (ROOT / "README.md").read_text()
     assert "docs/receiver.de.md" in (ROOT / "README.de.md").read_text()
+
+
+def test_both_languages_name_the_new_setting_and_no_longer_say_the_receiver_is_behind():
+    for name in ("receiver.md", "receiver.de.md"):
+        text = read(name)
+        assert "BODYHOOK_MAX_PENDING_MB" in text and "Retry-After" in text
+        assert "Issue #7" not in text

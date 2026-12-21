@@ -21,6 +21,10 @@ MSG_TOKEN_SETTING = N_(
 # sees it when BODYHOOK_MAX_BODY_MB is not a whole number of 1 or more.
 MSG_BODY_SETTING = N_("BODYHOOK_MAX_BODY_MB must be a whole number of 1 or more.")
 
+# Translators: Error text of the receiver at startup, in the log of the program. The operator
+# sees it when BODYHOOK_MAX_PENDING_MB is not a whole number of 1 or more.
+MSG_PENDING_SETTING = N_("BODYHOOK_MAX_PENDING_MB must be a whole number of 1 or more.")
+
 
 class SettingsError(Exception):
     """The environment has no usable settings."""
@@ -31,7 +35,15 @@ class Settings:
     token: str
     db_path: Path
     max_body_bytes: int
+    # Limit for the raw batches that wait for processing. 2 GB holds the full history of a
+    # long-time user (about 2.3 million samples, 0.8 GB as raw batches) and leaves room on an
+    # SD card of 32 GB. The app waits and sends again when the limit is reached.
+    max_pending_bytes: int = 2048 * 1024 * 1024
     body_timeout_s: float = 60.0  # for reading one body; tests make it short
+    retry_after_s: int = 60  # the Retry-After of a 503 because the limit is reached
+    start_worker: bool = True  # tests start it later
+    max_tries: int = 5  # tries of one batch before the queue stops
+    retry_delay_s: float = 5.0  # wait between two tries
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -42,8 +54,12 @@ class Settings:
         megabytes = env.get("BODYHOOK_MAX_BODY_MB", "20").strip()
         if not re.fullmatch(r"[0-9]{1,6}", megabytes) or int(megabytes) < 1:
             raise SettingsError(translate("en", MSG_BODY_SETTING))
+        pending = env.get("BODYHOOK_MAX_PENDING_MB", "2048").strip()
+        if not re.fullmatch(r"[0-9]{1,8}", pending) or int(pending) < 1:
+            raise SettingsError(translate("en", MSG_PENDING_SETTING))
         return cls(
             token=token,
             db_path=Path(env.get("BODYHOOK_DB", "bodyhook.sqlite3")),
             max_body_bytes=int(megabytes) * 1024 * 1024,
+            max_pending_bytes=int(pending) * 1024 * 1024,
         )

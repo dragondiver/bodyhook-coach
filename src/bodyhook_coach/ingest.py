@@ -2,6 +2,9 @@
 
 Each sample is checked on its own against `$defs/sample` of the schema, so that one bad sample
 does not reject the batch. Nothing here writes to the database.
+
+A quick test (`quickcheck.py`) skips the slow validator for a sample that is valid. The validator
+still decides each other sample and gives the reason code.
 """
 
 import hashlib
@@ -15,6 +18,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
+
+from .quickcheck import sample_is_valid
 
 log = logging.getLogger("bodyhook_coach.ingest")
 
@@ -114,9 +119,11 @@ def classify_sample(sample: object) -> Usable | Unusable:
     if usable_id is None:
         return reject("no_id")
     try:
-        error = best_match(SAMPLE_VALIDATOR.iter_errors(sample))
-        if error is not None:
-            return reject(_schema_reason(error))
+        # The quick test answers for the usual sample. The schema validator gives each reason.
+        if not sample_is_valid(sample):
+            error = best_match(SAMPLE_VALIDATOR.iter_errors(sample))
+            if error is not None:
+                return reject(_schema_reason(error))
         start, end = _timestamp(sample["start"]), _timestamp(sample["end"])
         if start is None or end is None:
             return reject("date")

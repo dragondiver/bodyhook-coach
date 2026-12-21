@@ -40,6 +40,18 @@ def test_body_limit_must_be_a_positive_whole_number(value):
         Settings.from_env({"BODYHOOK_TOKEN": TOKEN, "BODYHOOK_MAX_BODY_MB": value})
 
 
+@pytest.mark.parametrize("value", ["0", "-1", "abc", "1.5", "", "999999999"])
+def test_pending_limit_must_be_a_positive_whole_number(value):
+    with pytest.raises(SettingsError, match="BODYHOOK_MAX_PENDING_MB"):
+        Settings.from_env({"BODYHOOK_TOKEN": TOKEN, "BODYHOOK_MAX_PENDING_MB": value})
+
+
+def test_pending_limit_default_and_value():
+    assert Settings.from_env({"BODYHOOK_TOKEN": TOKEN}).max_pending_bytes == 2048 * 1024 * 1024
+    env = {"BODYHOOK_TOKEN": TOKEN, "BODYHOOK_MAX_PENDING_MB": "512"}
+    assert Settings.from_env(env).max_pending_bytes == 512 * 1024 * 1024
+
+
 def test_app_does_not_start_without_token(monkeypatch):
     monkeypatch.delenv("BODYHOOK_TOKEN", raising=False)
     with pytest.raises(SettingsError):
