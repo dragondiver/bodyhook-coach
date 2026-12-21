@@ -4,7 +4,7 @@
 
 Build your own fitness coach from your Apple Health data. You run it on your own computer, with the AI model that you select.
 
-Status: early. The [receiver](docs/receiver.md) runs and saves the data of the app. Scores and MCP are not built yet.
+Status: early. The [receiver](docs/receiver.md) runs and saves the data of the app. Scores and MCP are not built yet. The planned calculation of the [scores](docs/scores/README.md) is documented, with the source for each step.
 
 ## The two parts
 
