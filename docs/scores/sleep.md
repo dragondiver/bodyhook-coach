@@ -2,7 +2,7 @@
 
 [Deutsch](sleep.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The reason codes are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The rule for the main sleep (the source is selected for each block) is decided. The reason codes and the hint `sleep_truncated` are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Sleep rates the main sleep of a night against published thresholds for adults. It uses three parts: duration, efficiency and regularity. The sleep stages are in the result as measurements, but they do not change the number.
 
@@ -102,6 +102,7 @@ The coach can calculate the number from the first night.
 - The coach cannot measure the time before sleep onset. The study has a threshold for it (Ohayon 2017), but the coach does not use it.
 - Watches find sleep better than they find time awake. In one study, they correctly found 29 to 52 % of the time awake (Schyvens 2025). Thus the time awake after sleep onset can be too low.
 - Naps do not change the number.
+- A short block of a watch that overlaps a long block of another source replaces it as a whole. Example: the watch block is from 22:00 to 22:30 and the phone block is from 22:15 to 06:30. The coach ignores the phone block. The main sleep of the day on which the watch block ends is 30 minutes, and the next day has no sleep. A later rule can change this. It is open.
 
 ## References
 

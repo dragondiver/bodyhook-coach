@@ -43,7 +43,7 @@ Jede Regel sagt, ob sie entschieden oder vorgeschlagen ist.
 
 ### Tag
 
-Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers. Vorgeschlagen: Der Coach tut dasselbe, wenn die Zeitzone des Samples ungültig ist.
+Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers. Der Coach tut dasselbe, wenn die Zeitzone des Samples ungültig ist.
 
 Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zone` im Datenformat optional ist. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
 
@@ -51,13 +51,20 @@ Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zon
 
 Diese Regel ist entschieden.
 
-1. Der Coach benutzt für jede Nacht die Schlaf-Samples einer Quelle. Eine Uhr hat Vorrang vor anderen Quellen.
-2. Er fasst Schlaf-Samples, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen.
-3. Der Hauptschlaf ist der längste Block, der an dem Tag endet. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen, sie ändern aber keine Zahl.
+1. Der Coach bildet die Blöcke für jede Quelle einzeln. Er fasst Schlaf-Samples einer Quelle, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen. Samples verschiedener Quellen werden nie zu einem Block zusammengefasst.
+2. Eine Uhr hat nur dort Vorrang vor anderen Quellen, wo sich Blöcke zweier Quellen zeitlich überlappen. Dann zählt der Block der Uhr, und der überlappende Block der anderen Quelle wird ignoriert. Ein Block, der keinen anderen Block überlappt, bleibt.
+3. Der Hauptschlaf ist der längste Block, der an dem Tag endet, aus jeder Quelle. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen mit ihrer Quelle, sie ändern aber keine Zahl.
 
-Diese Einzelheiten sind vorgeschlagen und nicht entschieden. Der Coach wählt die Quelle für jeden Tag, nicht für jeden Block. Die Länge eines Blocks ist die Zeit von seinem Beginn bis zu seinem Ende. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0.
+Die Länge eines Blocks ist die Zeit von seinem ersten bis zu seinem letzten Sample. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0. Diese Einzelheiten sind entschieden.
 
-Vermerk: Konvention. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer kurz aufsteht. Ist der Nutzer in der Nacht länger als 60 Minuten wach, wird die Nacht zu zwei Blöcken, und nur der längere Block zählt.
+Diese Einzelheiten sind vorgeschlagen und nicht entschieden:
+
+- Zwei Blöcke überlappen sich, wenn sie Zeit teilen. Blöcke, die sich nur berühren (einer endet, wo der andere beginnt), überlappen sich nicht.
+- Ein ignorierter Block wird als Ganzes ignoriert. Der Coach schneidet ihn nicht zu.
+- Überlappen sich zwei Blöcke von zwei Uhren oder zwei Blöcke von zwei Quellen, die keine Uhren sind, zählt der längere Block. Ist die Länge gleich, entscheidet die Reihenfolge von `bundle_id` und `product_type`.
+- Der Coach geht die Blöcke in dieser Reihenfolge durch: zuerst die Uhr, dann der längere Block, dann die Reihenfolge der Namen. Ein Block bleibt, wenn er keinen Block überlappt, der bleibt und eine andere Quelle hat. Ein ignorierter Block ignoriert keinen anderen Block. Der Coach wendet die Regel auf alle geladenen Blöcke an, nicht nur auf die Blöcke des Tages.
+
+Vermerk: Konvention. Eine Quelle, die keine Herzschlagserien schreibt (zum Beispiel ein iPhone), gibt eine Nacht ohne HRV-Wert. Die Nacht zählt für den Schlaf und fehlt im Mittel der 7 Nächte für HRV. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer kurz aufsteht. Ist der Nutzer in der Nacht länger als 60 Minuten wach, wird die Nacht zu zwei Blöcken, und nur der längere Block zählt.
 
 ### Baseline
 

@@ -64,3 +64,26 @@ def test_strain_documents_name_each_reason_code_in_both_languages():
         text = read(name)
         for code in codes:
             assert f"`{code}`" in text, (name, code)
+
+
+def test_score_documents_have_the_same_number_of_proposed_marks_in_both_languages():
+    for name in ("README", "sleep", "recovery", "strain"):
+        english, german = read(f"scores/{name}.md"), read(f"scores/{name}.de.md")
+        assert len(re.findall(r"Proposed:", english)) == len(re.findall(r"Vorgeschlagen:", german)), name
+        assert len(re.findall(r"Mark: Convention", english)) == len(
+            re.findall(r"Vermerk: Konvention", german)
+        ), name
+
+
+def test_the_decided_rules_of_21_12_2026_are_not_marked_proposed():
+    strain = read("scores/strain.md")
+    for text in (
+        "If the profile has no sex",
+        "A day without a workout has strain 0",
+        "The last 28 days are the day",
+        "The age is the year of the day",
+        "A heart rate value counts until the next value",
+    ):
+        assert f"Proposed: {text}" not in strain, text
+    assert "the coach counts the workout two times" not in strain
+    assert "Proposed: the standard deviation" not in read("scores/recovery.md")

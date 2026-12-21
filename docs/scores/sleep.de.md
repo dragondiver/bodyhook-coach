@@ -2,7 +2,7 @@
 
 [English](sleep.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Grund-Codes sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Regel für den Hauptschlaf (die Quelle wird für jeden Block gewählt) ist entschieden. Die Grund-Codes und der Hinweis `sleep_truncated` sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Schwellen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
 
@@ -102,6 +102,7 @@ Der Coach kann die Zahl ab der ersten Nacht berechnen.
 - Der Coach kann die Zeit vor dem Einschlafen nicht messen. Die Studie hat eine Schwelle dafür (Ohayon 2017), der Coach benutzt sie aber nicht.
 - Uhren erkennen Schlaf besser als Wachzeit. In einer Studie erkannten sie 29 bis 52 % der Wachzeit richtig (Schyvens 2025). Die Wachzeit nach dem Einschlafen kann deshalb zu niedrig sein.
 - Nickerchen ändern die Zahl nicht.
+- Ein kurzer Block einer Uhr, der einen langen Block einer anderen Quelle überlappt, ersetzt ihn als Ganzes. Beispiel: Der Block der Uhr geht von 22:00 bis 22:30, der Block des Telefons von 22:15 bis 06:30. Der Coach ignoriert den Block des Telefons. Der Hauptschlaf des Tages, an dem der Block der Uhr endet, dauert 30 Minuten, und der Tag danach hat keinen Schlaf. Eine spätere Regel kann das ändern. Sie ist offen.
 
 ## Literatur
 

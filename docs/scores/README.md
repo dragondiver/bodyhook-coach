@@ -43,7 +43,7 @@ Each rule says if it is decided or proposed.
 
 ### Day
 
-This rule is decided. A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. A workout belongs to the day on which it starts. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user. Proposed: the coach does the same if the time zone of the sample is not valid.
+This rule is decided. A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. A workout belongs to the day on which it starts. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user. The coach does the same if the time zone of the sample is not valid.
 
 Mark: Convention. Many samples have no time zone, because the field `time_zone` is optional in the data format. During a journey to a different time zone, the start of the day can be incorrect by some hours.
 
@@ -51,13 +51,20 @@ Mark: Convention. Many samples have no time zone, because the field `time_zone` 
 
 This rule is decided.
 
-1. The coach uses the sleep samples of one source for each night. A watch comes before other sources.
-2. It joins sleep samples that are less than 60 minutes apart into a block.
-3. The main sleep is the longest block that ends on the day. Each other block is a nap. The result lists the naps, but they do not change a number.
+1. The coach makes blocks for each source. It joins sleep samples of one source that are less than 60 minutes apart into a block. Samples of different sources are never joined into one block.
+2. A watch comes before other sources only where blocks of two sources overlap in time. Then the block of the watch counts, and the overlapping block of the other source is ignored. A block that overlaps no other block stays.
+3. The main sleep is the longest block that ends on the day, from any source. Each other block is a nap. The result lists the naps with their source, but they do not change a number.
 
-These details are proposed and not decided. The coach selects the source for each day, not for each block. The length of a block is the time from its start to its end. The time awake is part of this time. A block without sleep samples is not a main sleep and not a nap. The coach ignores samples of length 0.
+The length of a block is the time from its first sample to its last sample. The time awake is part of this time. A block without sleep samples is not a main sleep and not a nap. The coach ignores samples of length 0. These details are decided.
 
-Mark: Convention. The 60 minutes keep a night together when the user gets up for a short time. If the user is awake for more than 60 minutes during the night, the night becomes two blocks, and only the longer block counts.
+These details are proposed and not decided:
+
+- Two blocks overlap if they share time. Blocks that only touch (one ends where the other starts) do not overlap.
+- An ignored block is ignored as a whole. The coach does not cut it.
+- If two blocks of two watches overlap, or two blocks of two sources that are not watches, the longer block counts. If the length is equal, the order of `bundle_id` and `product_type` decides.
+- The coach tries the blocks in this order: watch first, then the longer block, then the order of the names. A block stays if it overlaps no block that stays and has a different source. A block that is ignored does not ignore another block. The coach applies this rule to all loaded blocks, not only to the blocks of the day.
+
+Mark: Convention. A source that writes no heartbeat series (for example an iPhone) gives a night without an HRV value. The night counts for sleep and is missing in the mean of 7 nights for HRV. The 60 minutes keep a night together when the user gets up for a short time. If the user is awake for more than 60 minutes during the night, the night becomes two blocks, and only the longer block counts.
 
 ### Baseline
 

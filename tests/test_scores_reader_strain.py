@@ -221,3 +221,25 @@ def test_the_baseline_resting_heart_rate_uses_the_source_of_the_main_sleep_and_t
     result = read_strain(store, DAY, PROFILE)
     assert (result.resting_heart_rate, result.resting_source) == (50.0, "baseline")
     assert result.strain == pytest.approx(hour_at_0_6(50.0))  # the whole hour counts
+
+
+def test_two_sources_that_record_the_same_workout_count_one_time(settings):
+    from test_scores_reader_recovery import PHONE
+
+    store = Store(settings.db_path)
+    baseline(store, 50.0)
+    start = at(DAY, 10)
+    phone_workout = usable(
+        "workout",
+        start,
+        start + timedelta(minutes=60),
+        activity="running",
+        activity_code=37,
+        duration_s=3600,
+        time_zone=BERLIN,
+        source=PHONE,
+    )
+    store.save(Plan(usable=[workout(start), phone_workout, *heart_rates(start)]))
+    result = read_strain(store, DAY, PROFILE)
+    assert result.strain == pytest.approx(hour_at_0_6(50.0))
+    assert len(result.workouts) == 1 and result.duplicates_ignored == 1

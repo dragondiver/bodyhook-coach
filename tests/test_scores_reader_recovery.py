@@ -379,3 +379,49 @@ def test_respiratory_rate_and_wrist_temperature_come_from_the_source_of_the_main
         plan.append(usable("sleeping_wrist_temperature", a, b, value=36.0 + 0.1 * (n % 3), unit="degC"))
     store.save(Plan(usable=plan))
     assert read_recovery(store, DAY, BERLIN).hints == ()
+
+
+def test_a_phone_night_is_the_main_sleep_and_has_no_hrv_value_even_if_a_watch_napped_in_the_afternoon(
+    settings,
+):
+    store = Store(settings.db_path)
+    start, end = at(DAY - timedelta(days=1), 22), at(DAY, 5)
+    nap = at(DAY, 11)  # 12:00 in Berlin, on the day, no overlap with the night
+    store.save(
+        Plan(
+            usable=[
+                usable("sleep", start, end, stage="asleep_unspecified", time_zone=BERLIN, source=PHONE),
+                usable("sleep", nap, nap + timedelta(minutes=40), stage="asleep_core", time_zone=BERLIN),
+                # The watch wrote a heartbeat series inside the night of the phone. It must not count.
+                usable(
+                    "heartbeat_series",
+                    start + timedelta(hours=1),
+                    start + timedelta(hours=1, seconds=60),
+                    beats=[0.0, 0.8, 1.7, 2.5, 3.4],
+                    gaps=[],
+                ),
+            ]
+            + phone_vitals(DAY, 55.0, with_series=False)
+        )
+    )
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.hrv.night_count == 0 and result.hrv.night_value is None
+    assert result.heart_rate.night_count == 30 and result.heart_rate.night_value == pytest.approx(55.0)
+    assert result.reason == "no_baseline"  # one night only
+
+
+def test_phone_nights_only_give_the_reason_no_heartbeat_series_and_a_number_from_the_heart_rate(settings):
+    store = Store(settings.db_path)
+    plan: list[Usable] = []
+    for n in range(35):
+        d = DAY - timedelta(days=n)
+        start = at(d - timedelta(days=1), 22)
+        plan.append(
+            usable("sleep", start, at(d, 5), stage="asleep_unspecified", time_zone=BERLIN, source=PHONE)
+        )
+        plan += phone_vitals(d, 60.0 + 3.0 * PATTERN[n - 7] if n >= 7 else 58.5, with_series=False)
+    store.save(Plan(usable=plan))
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.hrv.night_count == 0 and result.hrv.night_value is None
+    assert result.reason == "no_heartbeat_series"
+    assert result.number is not None

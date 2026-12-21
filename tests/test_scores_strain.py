@@ -381,3 +381,139 @@ def test_the_resting_heart_rate_of_the_baseline_uses_only_the_source_of_the_main
         d: replace(n, heart_rates=[r for r in n.heart_rates if r.source == phone]) for d, n in nights.items()
     }
     assert resting_heart_rate(silent, DAY, 60) == (60.0, "profile")
+
+
+# --- Workouts that overlap (docs/scores/strain.md, step 4) ---------------------------------------
+
+APP_A, APP_B, APP_C = Source("com.example.a"), Source("com.example.b"), Source("com.example.c")
+
+
+def tagged(source: Source, start: datetime = T0, minutes: int = 60, value: float | None = 120.0):
+    """A workout of `source`, with a heart rate every 5 minutes (or none if `value` is None)."""
+    w = replace(workout(start, minutes=minutes), source=source)
+    return WorkoutData(w, rates(w, value) if value is not None else [])
+
+
+ONE_HOUR = 60 * 0.6 * 0.64 * math.exp(1.92 * 0.6)  # 72.9, worked out at the top of this file
+
+
+def test_two_sources_with_the_same_ride_count_one_time():
+    result = run([tagged(APP_A), tagged(APP_B)])
+    assert result.strain == pytest.approx(ONE_HOUR)
+    assert result.strain == pytest.approx(run([hour()]).strain)  # the value of the single workout
+    assert len(result.workouts) == 1 and result.duplicates_ignored == 1
+
+
+def test_the_workout_with_heart_rate_counts_and_the_one_without_is_ignored():
+    for pair in ([tagged(APP_A, value=None), tagged(APP_B)], [tagged(APP_B), tagged(APP_A, value=None)]):
+        result = run(pair)
+        assert result.strain == pytest.approx(ONE_HOUR)
+        assert result.reasons == ()  # the dropped workout is not "a workout without heart rate"
+        assert result.duplicates_ignored == 1
+
+
+def test_a_workout_with_heart_rate_wins_even_if_the_other_is_longer():
+    short = tagged(APP_A, minutes=30)
+    long_without = tagged(APP_B, minutes=90, value=None)
+    result = run([long_without, short])
+    assert [w.end - w.start for w in result.workouts] == [timedelta(minutes=30)]
+
+
+def test_if_both_have_heart_rate_the_longer_workout_counts():
+    short, long = tagged(APP_A, minutes=30), tagged(APP_B, minutes=60)
+    result = run([short, long])
+    assert [w.end - w.start for w in result.workouts] == [timedelta(minutes=60)]
+    assert result.strain == pytest.approx(ONE_HOUR)
+
+
+def test_if_both_are_equal_the_name_of_the_source_decides_and_the_input_order_does_not():
+    a, b = tagged(APP_A), tagged(APP_B)
+    first, second = run([a, b]), run([b, a])
+    assert first.strain == second.strain == pytest.approx(ONE_HOUR)
+    # Heart rate values tell which one was kept: give each source a different value.
+    low, high = tagged(APP_A, value=100.0), tagged(APP_B, value=140.0)
+    assert run([low, high]).strain == run([high, low]).strain == pytest.approx(run([low]).strain)
+
+
+def test_two_workouts_of_the_same_source_both_count_also_if_they_overlap():
+    first = tagged(APP_A)
+    second = tagged(APP_A, start=T0 + timedelta(minutes=30))
+    result = run([first, second])
+    assert len(result.workouts) == 2 and result.duplicates_ignored == 0
+    assert result.strain == pytest.approx(2 * ONE_HOUR)
+
+
+def test_workouts_without_a_source_count_as_one_source():
+    result = run([hour(), hour(start=T0 + timedelta(minutes=30))])
+    assert len(result.workouts) == 2 and result.duplicates_ignored == 0
+
+
+def test_a_chain_of_three_a_dropped_workout_does_not_drop_the_next_one():
+    # A 10:00-11:00 (source A), B 10:30-11:30 (source B), C 11:15-12:15 (source C). All equal in
+    # length and with heart rate. A is first by start. B overlaps A and is dropped. C overlaps
+    # only B, which is dropped, so C stays.
+    a = tagged(APP_A)
+    b = tagged(APP_B, start=T0 + timedelta(minutes=30))
+    c = tagged(APP_C, start=T0 + timedelta(minutes=75))
+    for order in ([a, b, c], [c, b, a], [b, c, a]):
+        result = run(order)
+        assert [w.start for w in result.workouts] == [T0, T0 + timedelta(minutes=75)]
+        assert result.duplicates_ignored == 1
+        assert result.strain == pytest.approx(2 * ONE_HOUR)
+
+
+def test_a_chain_where_the_middle_workout_is_the_longest_keeps_only_the_middle():
+    a = tagged(APP_A, minutes=30)  # 10:00-10:30
+    b = tagged(APP_B, start=T0 + timedelta(minutes=20), minutes=120)  # 10:20-12:20
+    c = tagged(APP_C, start=T0 + timedelta(minutes=110), minutes=30)  # 11:50-12:20
+    result = run([a, b, c])
+    assert [w.start for w in result.workouts] == [T0 + timedelta(minutes=20)]
+    assert result.duplicates_ignored == 2
+
+
+def test_workouts_that_only_touch_do_not_overlap():
+    first = tagged(APP_A)
+    second = tagged(APP_B, start=T0 + timedelta(minutes=60))
+    result = run([first, second])
+    assert len(result.workouts) == 2 and result.duplicates_ignored == 0
+    assert result.strain == pytest.approx(2 * ONE_HOUR)
+
+
+def test_workouts_that_overlap_across_midnight_use_the_start_of_the_kept_workout():
+    late = datetime(2030, 3, 14, 23, 30, tzinfo=UTC)
+    first = tagged(APP_A, start=late, minutes=60)  # 23:30 on the 14th to 00:30
+    second = tagged(APP_B, start=late + timedelta(minutes=40), minutes=60)  # 00:10 to 01:10 on the 15th
+    # Equal length and heart rate: the earlier start (the 14th) is kept.
+    on_14th = run([first, second], day=date(2030, 3, 14))
+    on_15th = run([first, second], day=DAY)
+    assert on_14th.strain == pytest.approx(ONE_HOUR) and on_14th.duplicates_ignored == 0
+    assert on_15th.strain == 0.0 and on_15th.duplicates_ignored == 1  # the workout of the 15th lost
+    # If the later workout is longer, it wins and the day moves to the 15th.
+    longer = tagged(APP_B, start=late + timedelta(minutes=40), minutes=90)
+    assert run([first, longer], day=date(2030, 3, 14)).strain == 0.0
+    assert run([first, longer], day=date(2030, 3, 14)).duplicates_ignored == 1
+    assert run([first, longer], day=DAY).strain > 0
+
+
+def test_the_context_of_28_days_uses_the_same_rule():
+    # On each of the days 3 and 10 before, two sources record the same hour.
+    workouts = [tagged(source, T0 - timedelta(days=n)) for n in (3, 10) for source in (APP_A, APP_B)] + [
+        tagged(APP_A)
+    ]
+    result = run(workouts)
+    assert result.context.sum_7 == pytest.approx(2 * ONE_HOUR)
+    assert result.context.mean_day == pytest.approx(3 * ONE_HOUR / 28)
+    assert result.duplicates_ignored == 0  # the day itself has none; the count is for the day
+
+
+def test_duplicates_ignored_counts_only_the_workouts_of_the_day():
+    workouts = [tagged(APP_A, T0 - timedelta(days=2)), tagged(APP_B, T0 - timedelta(days=2)), tagged(APP_A)]
+    assert run(workouts).duplicates_ignored == 0
+    assert run(workouts, day=DAY - timedelta(days=2)).duplicates_ignored == 1
+
+
+def test_if_heart_rate_and_length_are_equal_the_earlier_start_decides_before_the_source_name():
+    early = tagged(APP_B, value=100.0)  # 10:00, the name sorts last
+    late = tagged(APP_A, start=T0 + timedelta(minutes=30), value=140.0)
+    expected = run([early]).strain
+    assert run([early, late]).strain == run([late, early]).strain == pytest.approx(expected)
