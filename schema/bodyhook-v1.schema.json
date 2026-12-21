@@ -4,11 +4,12 @@
   "title": "Bodyhook data format, version 1",
   "description": "One batch that the Bodyhook app sends. Unknown fields and unknown sample types are valid: a receiver ignores them.",
   "type": "object",
-  "required": ["format", "version", "batch_id", "sent_at", "time_zone", "sender", "samples", "deleted"],
+  "required": ["format", "version", "batch_id", "run_id", "sent_at", "time_zone", "sender", "samples", "deleted"],
   "properties": {
     "format": { "const": "bodyhook" },
     "version": { "const": 1 },
     "batch_id": { "$ref": "#/$defs/uuid" },
+    "run_id": { "$ref": "#/$defs/uuid" },
     "sent_at": { "$ref": "#/$defs/timestamp" },
     "time_zone": { "$ref": "#/$defs/time_zone" },
     "sender": {

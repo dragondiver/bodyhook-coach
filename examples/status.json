@@ -1,0 +1,18 @@
+{
+  "format": "bodyhook-status",
+  "version": 1,
+  "installation_id": "1e2feb89-414c-443c-9027-c4d1c386bbc4",
+  "run_id": "5a9d3c7e-2b41-4f68-8e10-7c3d9a1b4e25",
+  "batches_stored": 120,
+  "batches_processed": 118,
+  "batches_pending": 2,
+  "batches_failed": 0,
+  "samples_saved": 98210,
+  "deletions_applied": 14,
+  "samples_unusable": {
+    "end_before_start": 3,
+    "date": 1
+  },
+  "last_processed_at": "2030-01-15T19:41:07.512Z",
+  "last_error": null
+}

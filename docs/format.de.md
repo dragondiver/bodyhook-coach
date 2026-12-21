@@ -4,7 +4,7 @@
 
 Stand: Entwurf. Bis zum ersten Release der App kann sich das Format ändern.
 
-Dieses Dokument beschreibt, was die Bodyhook-App schickt und wie ein Empfänger antworten muss. Das [JSON-Schema](../schema/bodyhook-v1.schema.json) enthält dieselben Regeln für ein Programm. [`examples/batch.json`](../examples/batch.json) ist ein vollständiger Batch mit erfundenen Werten.
+Dieses Dokument beschreibt, was die Bodyhook-App schickt und wie ein Empfänger antworten muss. Das [JSON-Schema](../schema/bodyhook-v1.schema.json) enthält dieselben Regeln für ein Programm. [`examples/batch.json`](../examples/batch.json) ist ein vollständiger Batch mit erfundenen Werten. [`examples/status.json`](../examples/status.json) ist eine Statusantwort.
 
 ## Begriffe
 
@@ -14,6 +14,8 @@ Dieses Dokument beschreibt, was die Bodyhook-App schickt und wie ein Empfänger 
 | Empfänger | Das Programm unter der URL, die der Nutzer in der App einträgt |
 | Sample | Ein Eintrag aus Apple Health, zum Beispiel ein Herzfrequenzwert oder ein Workout |
 | Batch | Ein JSON-Objekt mit Samples und Löschungen |
+| gespeichert | Der Empfänger hat den Batch auf der Platte. Er hat die Samples nicht geprüft. |
+| verarbeitet | Der Empfänger hat die Samples des Batches geprüft und die Samples und Löschungen angewendet. |
 
 ## Anfrage
 
@@ -25,11 +27,13 @@ Authorization: Bearer <token>
 Content-Type: application/json; charset=utf-8
 ```
 
+Nach dem Stand der Verarbeitung fragt die App mit einem `GET` an dieselbe URL (siehe [Status](#status)).
+
 Der Nutzer trägt URL und Token in der App ein. Die App folgt keinen Weiterleitungen, denn eine Weiterleitung kann den Token an einen anderen Server schicken.
 
 ## Antwort
 
-Die App schickt immer nur einen Batch auf einmal. Den nächsten schickt sie erst, wenn der Empfänger mit `200` geantwortet hat.
+Die App schickt immer nur einen Batch auf einmal. Den nächsten schickt sie erst, wenn der Empfänger mit `200` geantwortet hat. `200` heißt: Der Empfänger hat den Batch gespeichert. Es heißt nicht, dass er die Samples geprüft hat. Der Empfänger verarbeitet gespeicherte Batches später (siehe [Verarbeitung](#verarbeitung)).
 
 | Status | Bedeutung | Was die App tut |
 |---|---|---|
@@ -37,21 +41,93 @@ Die App schickt immer nur einen Batch auf einmal. Den nächsten schickt sie erst
 | `400` | Der Empfänger kann den Batch nicht lesen, oder er kennt die Version nicht. | Sie hält an und zeigt den Fehler. |
 | `401`, `403` | Der Token ist falsch. | Sie hält an und fragt den Nutzer nach dem Token. |
 | `413` | Der Batch ist zu groß. | Sie teilt den Batch und schickt die Teile. Jeder Teil hat eine neue `batch_id`. Ist ein einzelnes Sample zu groß, hält sie an und zeigt den Fehler. |
-| `408`, `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar. | Sie schickt denselben Batch später noch einmal. |
+| `408`, `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar, oder er kann keine Batches mehr speichern (Regel 11). | Sie schickt denselben Batch später noch einmal. Sie wartet so lange, wie `Retry-After` sagt, sonst so lange, wie ihre eigene Wartezeit ist. Sie gibt nicht früh auf, denn ein langsamer Empfänger kann lange voll bleiben. |
 | alle anderen | Die URL ist wahrscheinlich falsch. | Sie hält an und zeigt den Fehler. |
 
-Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfänger `{"error": "Text"}` schicken, und die App zeigt den Text.
+Den Body einer `200`-Antwort ignoriert die App. Unbrauchbare Samples stehen nicht in dieser Antwort. Die App liest sie aus dem Status. Bei einem Fehler kann der Empfänger `{"error": "Text"}` schicken, und die App zeigt den Text.
 
 ## Regeln für einen Empfänger
 
-1. Speichere den Batch, bevor du mit `200` antwortest. Die App schickt diese Samples nicht noch einmal.
+1. Speichere den Batch, bevor du mit `200` antwortest. Die App schickt diese Samples nicht noch einmal. Ein gespeicherter Batch übersteht einen Neustart des Empfängers.
 2. Benutze die `id` des Samples als Schlüssel. Kommt ein Sample mit derselben `id` noch einmal, ersetze das gespeicherte Sample.
-3. Suche mit `batch_id` nicht nach Duplikaten. Sie ist nur für Logs da.
-4. Verarbeite zuerst `samples`, dann `deleted`. Steht eine `id` zweimal in `samples`, gilt das letzte Sample.
+3. Benutze `batch_id` nur, um einen Batch zu erkennen, den du schon gespeichert hast. Eine `batch_id` gilt für eine `installation_id`. Kommt dasselbe Paar noch einmal, antworte mit `200` und speichere den Batch nicht ein zweites Mal. Der Batch behält seinen Platz in der Reihenfolge (Regel 9). Er behält die `run_id` seiner ersten Kopie. Eine Kopie aus einem anderen Lauf verschiebt den Batch nicht. Sie zählt für den Lauf ihrer ersten Kopie. Behalte jede `batch_id` einer Installation. Behalte sie so lange, wie du die Daten dieser Installation behältst. Das gilt auch, nachdem du den rohen Batch gelöscht hast. Suche mit `batch_id` nicht nach doppelten Samples.
+4. Verarbeitest du einen Batch, dann zuerst `samples`, dann `deleted`. Steht eine `id` zweimal in `samples`, gilt das letzte Sample.
 5. Entferne jedes Sample, dessen `id` in `deleted` steht. Hast du das Sample nicht, ignoriere die Löschung.
 6. Ignoriere Felder und Sample-Typen, die du nicht kennst.
-7. Kannst du ein Sample nicht verwenden, zum Beispiel weil `end` vor `start` liegt, schreib es ins Log und mach weiter. Antworte mit `200`. Ist schon ein Sample mit derselben `id` gespeichert, behalte das gespeicherte Sample.
-8. Antworte nur dann mit `400`, wenn das JSON nicht lesbar ist oder `format` oder `version` falsch ist. Nach einem `400` schickt die App keine Daten mehr, bis der Nutzer sie wieder startet.
+7. Kannst du ein Sample nicht verwenden, zum Beispiel weil `end` vor `start` liegt, schreib es ins Log und mach weiter. Zähle es im Status mit einem Grund (siehe [Status](#status)). Der Batch wird trotzdem verarbeitet. Ist schon ein Sample mit derselben `id` gespeichert, behalte das gespeicherte Sample. Ein unbrauchbares Sample ändert die Antwort auf das `POST` nie.
+8. Prüfe vor der Antwort mit `200` nur dies:
+   - den Token, bevor du den Body liest
+   - die Größe des Bodys
+   - ob das JSON lesbar ist
+   - ob `format` und `version` stimmen
+   - ob `samples` und `deleted` Listen sind
+
+   Antworte mit `400`, wenn das JSON nicht lesbar ist oder `format` oder `version` falsch ist. Nach einem `400` schickt die App keine Daten mehr, bis der Nutzer sie wieder startet. Prüfe jedes Sample, wenn du den Batch verarbeitest.
+9. Verarbeite gespeicherte Batches in der Reihenfolge, in der sie angekommen sind, einen nach dem anderen. Eine Löschung in einem späteren Batch muss nach dem Sample kommen, das sie löscht. Schlägt die Verarbeitung eines Batches fehl, versuche ihn noch einmal. Verarbeite keinen späteren Batch vor ihm. Schlägt er immer wieder fehl, halte die Warteschlange an und melde es im Status (siehe [Verarbeitung](#verarbeitung)).
+10. Beantworte die Statusanfrage jederzeit, auch während du Batches verarbeitest (siehe [Status](#status)).
+11. Kannst du keine Batches mehr speichern, antworte mit `503` und dem Header `Retry-After`. Der Grund kann eine volle Platte sein oder dein Limit für gespeicherte Batches. Speichere nichts aus diesem Batch. Die App schickt den Batch später noch einmal.
+
+## Verarbeitung
+
+Der Empfänger speichert einen Batch, antwortet mit `200` und verarbeitet ihn später. Die Verarbeitung kann viel länger dauern als die Übertragung. Die App wartet nicht darauf. Sie schickt zuerst alle Batches und fragt dann nach dem Status. Sie kann jederzeit fragen, auch Stunden später.
+
+Die App zeigt, dass die Verarbeitung noch läuft, bis der Status sagt, dass nichts mehr aussteht. Dann zeigt sie das Ergebnis. Das Ergebnis ist das des Laufs, nach dem die App gefragt hat.
+
+Ein Lauf sind alle Batches, die die App nach einem Start durch den Nutzer schickt. Jeder Batch eines Laufs hat dieselbe `run_id`. Der Empfänger verarbeitet alle Batches in einer Reihenfolge, auch die von verschiedenen Läufen (Regel 9). Ein Lauf kann auf einen älteren Lauf warten.
+
+Startet der Empfänger neu, behält er jeden gespeicherten Batch. Er macht beim ersten Batch weiter, den er noch nicht verarbeitet hat.
+
+Schlägt die Verarbeitung eines Batches fehl, zum Beispiel wegen eines Datenbankfehlers, versucht der Empfänger den Batch noch einmal. Einen späteren Batch verarbeitet er nicht vor diesem Batch (Regel 9). Schlägt der Batch immer wieder fehl, gibt der Empfänger auf und die Warteschlange hält an. Der Status zeigt dann `batches_failed` und `last_error`. Die App wartet nicht ewig. Sie zeigt, dass der Empfänger die Batches nicht verarbeiten kann und dass der Nutzer den Empfänger prüfen muss.
+
+## Status
+
+Die App schickt ein `GET` an die URL, die der Nutzer eingetragen hat, mit demselben `Authorization`-Header, und hängt den Query-Parameter `installation_id` an. Für das Ergebnis eines Laufs hängt sie auch `run_id` an. Die URL bleibt die des `POST`, ein Pfadpräfix eines Reverse Proxys funktioniert also ohne Änderung. Der Empfänger prüft den Token und antwortet mit einem JSON-Objekt. Mit `run_id` sind die Zahlen die dieses Laufs. Ohne `run_id` sind es die Summen der Installation.
+
+```json
+{
+  "format": "bodyhook-status",
+  "version": 1,
+  "installation_id": "1e2feb89-414c-443c-9027-c4d1c386bbc4",
+  "run_id": "5a9d3c7e-2b41-4f68-8e10-7c3d9a1b4e25",
+  "batches_stored": 120,
+  "batches_processed": 118,
+  "batches_pending": 2,
+  "batches_failed": 0,
+  "samples_saved": 98210,
+  "deletions_applied": 14,
+  "samples_unusable": { "end_before_start": 3, "date": 1 },
+  "last_processed_at": "2030-01-15T19:41:07.512Z",
+  "last_error": null
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `run_id` | Die `run_id` der Anfrage, oder `null` für die Summen der Installation |
+| `batches_stored` | Anzahl der Batches, die der Empfänger für diesen Lauf oder diese Installation gespeichert hat. Ein Batch mit derselben `batch_id` zählt einmal. |
+| `batches_processed` | Anzahl dieser Batches, die der Empfänger verarbeitet hat |
+| `batches_pending` | `batches_stored` minus `batches_processed`. Ein fehlgeschlagener Batch zählt als ausstehend. |
+| `batches_failed` | Anzahl der gespeicherten Batches, die der Empfänger immer wieder versucht und aufgegeben hat und die nicht verarbeitet sind. Wegen Regel 9 ist das `0` oder `1`. Er beschreibt die ganze Warteschlange, in jeder Statusanfrage, auch in einer Anfrage mit `run_id`. |
+| `samples_saved` | Anzahl der Samples, die der Empfänger beim Verarbeiten gespeichert oder ersetzt hat |
+| `deletions_applied` | Anzahl der Einträge in `deleted`, die der Empfänger verarbeitet hat |
+| `samples_unusable` | Für jeden Grund die Anzahl der Samples, die der Empfänger nicht verwenden konnte. Ein Grund ist ein kurzer Code. Er enthält nie einen Wert aus dem Sample. |
+| `last_processed_at` | Zeit, zu der der Empfänger den letzten Batch verarbeitet hat, oder `null`, wenn er noch keinen verarbeitet hat |
+| `last_error` | Ein kurzer Code für den Grund des fehlgeschlagenen Batches, oder `null`, wenn `batches_failed` `0` ist. Er beschreibt wie `batches_failed` die ganze Warteschlange. Er enthält nie einen Wert aus einem Sample. |
+
+Ein Lauf ist fertig, wenn `batches_pending` `0` ist und die Warteschlange nicht blockiert ist (`batches_failed` ist `0`). Ist `batches_failed` größer als `0`, ist die Warteschlange blockiert und `batches_pending` sinkt nicht mehr. Die App zeigt dann den Fehler und wartet nicht. Das gilt auch, wenn der fehlgeschlagene Batch zu einem anderen Lauf oder zu einer anderen Installation gehört. Ein Lauf, den der Nutzer anhält, ist nach derselben Regel fertig. Setzt die App einen Lauf nach einem Halt fort, schickt sie Batches, die der Empfänger schon gespeichert hat. Diese Batches zählen für den Lauf ihrer ersten Kopie, der fortgesetzte Lauf kann also weniger Batches zeigen, als er geschickt hat. Der Status enthält keine Gesundheitswerte. Für eine `installation_id` oder eine `run_id`, die der Empfänger nicht kennt, sind alle Zahlen `0` und `last_processed_at` ist `null`. Eine Anfrage ohne gültige `installation_id` oder mit ungültiger `run_id` bekommt `400`. Ein falscher Token bekommt `401`. Das Schema der Antwort ist [`schema/bodyhook-status-v1.schema.json`](../schema/bodyhook-status-v1.schema.json).
+
+Der Empfänger behält die Zahlen eines Laufs, solange er die Daten der Installation behält. Ein Neustart setzt sie nicht zurück.
+
+Die App folgt beim `GET` keinen Weiterleitungen, wie beim `POST`. Auf jede Antwort reagiert sie so:
+
+| Status | Bedeutung | Was die App tut |
+|---|---|---|
+| `200` | Der Status. | Sie zeigt „wird noch verarbeitet“, solange `batches_pending` größer als `0` ist und `batches_failed` `0` ist. Ist `batches_failed` größer als `0`, zeigt sie den Fehler, auch wenn `batches_pending` `0` ist. Sonst zeigt sie das Ergebnis. |
+| `400` | Die Anfrage ist falsch. | Sie zeigt einen Fehler der App. |
+| `401`, `403` | Der Token ist falsch. | Sie hält an und fragt den Nutzer nach dem Token. |
+| `404`, `405` | Der Empfänger hat keinen Status, zum Beispiel ein älterer Empfänger. | Sie zeigt, dass sie das Ergebnis nicht prüfen kann. |
+| `408`, `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar. | Sie fragt später noch einmal. |
+| alle anderen | Die URL ist wahrscheinlich falsch. | Sie hält an und zeigt den Fehler. |
 
 ## Batch
 
@@ -60,6 +136,7 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
   "format": "bodyhook",
   "version": 1,
   "batch_id": "0b7c1f52-6a0e-4c1b-9d55-2f1f0c7a9e13",
+  "run_id": "5a9d3c7e-2b41-4f68-8e10-7c3d9a1b4e25",
   "sent_at": "2030-01-15T17:02:11.250Z",
   "time_zone": "Europe/Berlin",
   "sender": {
@@ -80,6 +157,7 @@ Den Body einer `200`-Antwort ignoriert die App. Bei einem Fehler kann der Empfä
 | `format` | ja | Immer `bodyhook` |
 | `version` | ja | Immer `1` |
 | `batch_id` | ja | Bleibt gleich, wenn die App denselben Batch noch einmal schickt |
+| `run_id` | ja | Neu für jeden Lauf. Bleibt gleich für alle Batches eines Laufs, auch für die Teile eines geteilten Batches. |
 | `sent_at` | ja | Zeitpunkt, zu dem die App den Batch erstellt hat |
 | `time_zone` | ja | Zeitzone des iPhones zum Zeitpunkt `sent_at` |
 | `sender` | ja | `installation_id` ist zufällig. Eine neue Installation der App bekommt eine neue. |
@@ -91,7 +169,7 @@ Alle Zeiten sind in UTC mit Millisekunden. Zeitzonen sind IANA-Namen, zum Beispi
 
 ### Erster Start und neue Installation
 
-Nach dem ersten Start schickt die App die Historie, die neuesten Samples zuerst. Zwischen den Batches der Historie können neue Samples kommen. Für das Ende der Historie hat das Format kein Signal.
+Nach dem ersten Start schickt die App die Historie, die neuesten Samples zuerst. Zwischen den Batches der Historie können neue Samples kommen. Für das Ende der Historie hat das Format kein Signal. Die App weiß, wann sie den letzten Batch geschickt hat. Dann fragt sie nach dem Status.
 
 Eine neue Installation der App schickt die Historie noch einmal. Der Empfänger ersetzt die Samples, weil jede `id` gleich bleibt. Hat der Nutzer zwischen den beiden Installationen Samples in Apple Health gelöscht, bekommt der Empfänger diese Löschungen nicht.
 
