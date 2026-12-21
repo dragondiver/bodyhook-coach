@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dragondiver/bodyhook-coach/main/schema/bodyhook-status-v1.schema.json",
+  "title": "Bodyhook status reply, version 1",
+  "description": "The reply of a receiver to the status request of the Bodyhook app. It contains counts and no health values. Unknown fields are valid: the app ignores them.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "installation_id",
+    "batches_stored",
+    "batches_processed",
+    "batches_pending",
+    "samples_saved",
+    "deletions_applied",
+    "samples_unusable",
+    "last_processed_at"
+  ],
+  "properties": {
+    "format": { "const": "bodyhook-status" },
+    "version": { "const": 1 },
+    "installation_id": { "$ref": "#/$defs/uuid" },
+    "batches_stored": { "$ref": "#/$defs/count" },
+    "batches_processed": { "$ref": "#/$defs/count" },
+    "batches_pending": { "$ref": "#/$defs/count" },
+    "samples_saved": { "$ref": "#/$defs/count" },
+    "deletions_applied": { "$ref": "#/$defs/count" },
+    "samples_unusable": {
+      "description": "Key: reason, a short code without a value from the sample. Value: number of samples.",
+      "type": "object",
+      "propertyNames": { "minLength": 1, "maxLength": 200 },
+      "additionalProperties": { "$ref": "#/$defs/count" }
+    },
+    "last_processed_at": {
+      "description": "Time of the last processed batch, or null if the receiver processed none.",
+      "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "timestamp": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$" }
+  }
+}
