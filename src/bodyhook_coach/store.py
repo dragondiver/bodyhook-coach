@@ -125,6 +125,7 @@ class Store:
         self._db = connect(path, cache_mb)
         self._db.executescript(SCHEMA)
         self._read = connect(path)
+        self._read.execute("PRAGMA query_only = ON")  # this connection never writes
         # Requests run in threads. One lock for each connection.
         self._lock = threading.Lock()
         self._read_lock = threading.Lock()
@@ -206,6 +207,19 @@ class Store:
     def ping(self) -> None:
         with self._read_lock:
             self._read.execute("SELECT 1 FROM samples LIMIT 1").fetchall()
+
+    def samples_overlapping(self, sample_type: str, start: str, end: str, start_floor: str) -> list[str]:
+        """The JSON of each sample of a type that overlaps the span from `start` to `end`.
+
+        `start_floor`: no sample of this type starts before it. It lets the index skip older rows.
+        The times are strings in the format of docs/format.md, which sort in time order.
+        """
+        with self._read_lock:
+            rows = self._read.execute(
+                'SELECT sample FROM samples WHERE type = ? AND start > ? AND start < ? AND "end" > ? ORDER BY start',
+                (sample_type, start_floor, end, start),
+            ).fetchall()
+        return [row[0] for row in rows]
 
     # --- The side of the worker ---------------------------------------------------------------
 

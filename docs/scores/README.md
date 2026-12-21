@@ -43,7 +43,7 @@ Each rule says if it is decided or proposed.
 
 ### Day
 
-This rule is decided. A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. A workout belongs to the day on which it starts. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user.
+This rule is decided. A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. A workout belongs to the day on which it starts. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user. Proposed: the coach does the same if the time zone of the sample is not valid.
 
 Mark: Convention. Many samples have no time zone, because the field `time_zone` is optional in the data format. During a journey to a different time zone, the start of the day can be incorrect by some hours.
 
@@ -54,6 +54,8 @@ This rule is decided.
 1. The coach uses the sleep samples of one source for each night. A watch comes before other sources.
 2. It joins sleep samples that are less than 60 minutes apart into a block.
 3. The main sleep is the longest block that ends on the day. Each other block is a nap. The result lists the naps, but they do not change a number.
+
+These details are proposed and not decided. The coach selects the source for each day, not for each block. The length of a block is the time from its start to its end. The time awake is part of this time. A block without sleep samples is not a main sleep and not a nap. The coach ignores samples of length 0.
 
 Mark: Convention. The 60 minutes keep a night together when the user gets up for a short time. If the user is awake for more than 60 minutes during the night, the night becomes two blocks, and only the longer block counts.
 
