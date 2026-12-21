@@ -39,15 +39,17 @@ A new step needs a source before it goes into the code. If there is no source, t
 
 ## Rules for all scores
 
-These rules are proposed.
+Each rule says if it is decided or proposed.
 
 ### Day
 
-A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user.
+This rule is decided. A day is a calendar day in the time zone of the user. A night belongs to the day on which it ends. A workout belongs to the day on which it starts. The time zone comes from the sample. If the sample has no time zone, the coach uses the time zone from the profile of the user.
 
 Mark: Convention. Many samples have no time zone, because the field `time_zone` is optional in the data format. During a journey to a different time zone, the start of the day can be incorrect by some hours.
 
 ### Main sleep
+
+This rule is proposed.
 
 1. The coach uses the sleep samples of one source for each night. A watch comes before other sources.
 2. It joins sleep samples that are less than 60 minutes apart into a block.
@@ -61,13 +63,13 @@ This rule is decided. The baseline is the 28 nights before the last 7 nights. It
 
 ### Profile
 
-The profile is a local file of the user. It is planned and not built. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
+This rule is proposed. The profile is a local file of the user. It is planned and not built. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
 
 Mark: Convention.
 
 ### Storage
 
-The coach does not store results. It calculates each score from the samples when a caller asks for it. Each result contains the formula version.
+This rule is proposed. The coach does not store results. It calculates each score from the samples when a caller asks for it. Each result contains the formula version.
 
 Mark: Convention.
 

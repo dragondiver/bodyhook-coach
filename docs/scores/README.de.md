@@ -39,15 +39,17 @@ Ein neuer Schritt braucht eine Quelle, bevor er in den Code kommt. Gibt es keine
 
 ## Regeln für alle Scores
 
-Diese Regeln sind vorgeschlagen.
+Jede Regel sagt, ob sie entschieden oder vorgeschlagen ist.
 
 ### Tag
 
-Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers.
+Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers.
 
 Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zone` im Datenformat optional ist. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
 
 ### Hauptschlaf
+
+Diese Regel ist vorgeschlagen.
 
 1. Der Coach benutzt für jede Nacht die Schlaf-Samples einer Quelle. Eine Uhr hat Vorrang vor anderen Quellen.
 2. Er fasst Schlaf-Samples, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen.
@@ -61,13 +63,13 @@ Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 
 
 ### Profil
 
-Das Profil ist eine lokale Datei des Nutzers. Es ist geplant und nicht gebaut. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
+Diese Regel ist vorgeschlagen. Das Profil ist eine lokale Datei des Nutzers. Es ist geplant und nicht gebaut. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
 
 Vermerk: Konvention.
 
 ### Speicherung
 
-Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
+Diese Regel ist vorgeschlagen. Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
 
 Vermerk: Konvention.
 
