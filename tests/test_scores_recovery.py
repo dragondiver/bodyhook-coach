@@ -14,6 +14,7 @@ from bodyhook_coach.scores.recovery import (
     HeartbeatSeries,
     NightData,
     Reading,
+    _has_no_value,
     measure,
     night_heart_rate,
     night_hrv,
@@ -483,3 +484,47 @@ def test_the_night_of_the_day_gives_counts_and_rmssd_in_ms():
     assert result.hrv.night_value_ms == pytest.approx(1000**0.5)
     assert result.heart_rate.night_count == 30
     assert result.heart_rate.night_value_ms is None
+
+
+def test_a_measurement_with_nights_exists_even_if_it_is_out():
+    # The heart rate is out in the first three cases and exists in each of them. The result has no
+    # reason of its own. Only with no night at all in 35 days does it say `no_heart_rate`.
+    hrv_v = values(DAY, 4.6, 0.3, 4.65)
+    cases = [
+        ("only week nights", {"week_nights": 7, "base_nights": 0}, "no_baseline"),
+        ("only baseline nights", {"week_nights": 0, "base_nights": 28}, "too_few_nights"),
+        ("exactly one night", {"week_nights": 1, "base_nights": 0}, "no_baseline"),
+    ]
+    for label, kwargs, reason in cases:
+        hr_v = values(DAY, 60.0, 3.0, 58.5, **kwargs)
+        result = recovery(DAY, {d: night(d, ln_rmssd=hrv_v[d], heart_rate=hr_v.get(d)) for d in hrv_v})
+        assert (result.heart_rate.reason, result.reason) == (reason, None), label
+        assert not _has_no_value(result.heart_rate), label
+        assert result.number is not None, label  # the HRV alone gives the number
+    # Zero nights.
+    result = recovery(DAY, {d: night(d, ln_rmssd=v) for d, v in hrv_v.items()})
+    assert result.reason == "no_heart_rate"
+    assert _has_no_value(result.heart_rate)
+    assert result.heart_rate.nights_7 == result.heart_rate.baseline_nights == 0
+
+
+def test_has_no_value_counts_nights_of_the_week_and_of_the_baseline():
+    values_7 = values(DAY, 60.0, 3.0, 58.5)
+    assert not _has_no_value(measure({DAY: 60.0}, DAY))  # one night in the week
+    assert not _has_no_value(measure({DAY - timedelta(days=7): 60.0}, DAY))  # one night in the baseline
+    assert not _has_no_value(measure(values_7, DAY))
+    assert _has_no_value(measure({}, DAY))
+    assert _has_no_value(measure({DAY: None}, DAY))  # a night without a value is not a value
+    # A night 35 days back is in neither period.
+    assert _has_no_value(measure({DAY - timedelta(days=35): 60.0}, DAY))
+
+
+def test_the_heart_rate_count_of_the_night_counts_only_samples_inside_the_sleep():
+    base = night(DAY, heart_rate=60.0)
+    outside = [
+        Reading(base.start - timedelta(minutes=m), base.start - timedelta(minutes=m), 90.0) for m in (1, 60)
+    ] + [Reading(base.end, base.end, 90.0), Reading(base.end + timedelta(hours=1), base.end, 90.0)]
+    padded = NightData(base.start, base.end, base.series, [*base.heart_rates, *outside])
+    result = recovery(DAY, {DAY: padded})
+    assert result.heart_rate.night_count == 30
+    assert result.heart_rate.night_value == pytest.approx(60.0)  # the 90s are not in the mean either

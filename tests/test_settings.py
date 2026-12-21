@@ -62,3 +62,9 @@ def test_log_lines_of_the_receiver_have_a_handler(app):
     # Uvicorn configures only its own loggers. Without a handler, the INFO lines are lost.
     log = logging.getLogger("bodyhook_coach")
     assert log.handlers and log.level == logging.INFO
+
+
+def test_profile_path_default_and_environment():
+    assert str(Settings.from_env({"BODYHOOK_TOKEN": TOKEN}).profile_path) == "profile.local.toml"
+    env = {"BODYHOOK_TOKEN": TOKEN, "BODYHOOK_PROFILE": "/etc/bodyhook/profile.toml"}
+    assert str(Settings.from_env(env).profile_path) == "/etc/bodyhook/profile.toml"

@@ -11,6 +11,12 @@ Do not put personal health data into issues, pull requests or test files. Use in
 - Each text that a user sees is in a language file, not in the code. Each entry has a comment that gives its meaning, the place where it appears and its placeholders, so that a machine can translate it.
 - Technical documentation uses short, active sentences and one name for each thing.
 
+## Sources
+
+- Each step of a score calculation and each health claim needs a peer-reviewed source with a DOI or a PMID. This holds for code comments, documentation and texts that a user sees.
+- The source is in `docs/scores/`. A step without a source has the mark "Convention".
+- The reference list says if the project read the full text or only the abstract.
+
 ## Development
 
 ```sh

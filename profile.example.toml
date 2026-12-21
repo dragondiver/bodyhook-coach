@@ -1,0 +1,10 @@
+# Example profile with invented values. Copy it to profile.local.toml and change the values.
+# Git ignores profile.local.toml. Set BODYHOOK_PROFILE to use another path.
+# Only time_zone is required. Delete each line that you do not want to set.
+
+time_zone = "Europe/Berlin"   # IANA name; the day boundary uses it when a sample has none
+year_of_birth = 1990          # the coach estimates the maximum heart rate from the age
+sex = "female"                # "male" or "female"; strain needs it to choose the formula
+max_heart_rate = 190          # count/min; a measured value is better than the estimate
+resting_heart_rate = 60       # count/min; used when there is no baseline of sleeping heart rate
+sleep_target_hours = 7.5      # hours of sleep that the sleep score treats as 100 %

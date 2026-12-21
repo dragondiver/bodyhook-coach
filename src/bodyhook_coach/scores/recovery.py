@@ -313,6 +313,16 @@ def recovery(day: date, nights: Mapping[date, NightData | None]) -> RecoveryResu
     )
 
 
+def baseline_heart_rate(nights: Mapping[date, NightData | None], day: date) -> tuple[float | None, int]:
+    """The mean sleeping heart rate of the baseline of `day` (the 28 nights before the last 7
+    nights) and the number of nights in it. The mean is None with fewer than 14 nights. Strain
+    uses it as the resting heart rate (docs/scores/strain.md, step 2).
+    """
+    days = [day - timedelta(days=n) for n in range(WEEK_NIGHTS + BASELINE_NIGHTS)]
+    m = measure(_by_day(nights, days, night_heart_rate), day)
+    return m.baseline_mean, m.baseline_nights
+
+
 def _has_no_value(m: Measurement) -> bool:
     return m.nights_7 + m.baseline_nights == 0
 

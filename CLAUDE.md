@@ -7,6 +7,7 @@ Open-source coach for data from the Bodyhook iPhone app. The app is in the priva
 - This repository is public. It must not contain personal data: no health values, no training equipment, no tokens, no host names. Test data is synthetic. Personal settings are in a local file that git ignores.
 - Code calculates, the AI model judges. Scores are pure functions with tests. A model never calculates a score.
 - The coach knows the app only through the documented data format.
+- Each step of a score calculation and each health claim needs a peer-reviewed source with a DOI or a PMID. This holds for code comments, documentation and texts that a user sees. The source is in `docs/scores/`. A step without a source has the mark "Convention". The reference list says if the project read the full text or only the abstract.
 - Pull requests that close an issue use `Closes #N`.
 
 ## Language

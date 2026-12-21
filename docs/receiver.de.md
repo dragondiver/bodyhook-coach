@@ -98,6 +98,7 @@ Der Empfänger liest Umgebungsvariablen.
 | `BODYHOOK_DB` | `bodyhook.sqlite3` | Pfad der SQLite-Datei. Das Docker-Image setzt `/data/bodyhook.sqlite3`. |
 | `BODYHOOK_MAX_BODY_MB` | `20` | Größter Body, den der Empfänger liest, in Megabyte. |
 | `BODYHOOK_MAX_PENDING_MB` | `2048` | Größte Gesamtgröße der gespeicherten Batches, die auf die Verarbeitung warten, in Megabyte. Wenn ein neuer Batch nicht mehr passt, antwortet der Empfänger mit `503`. |
+| `BODYHOOK_PROFILE` | `profile.local.toml` | Pfad der [Profil](profile.de.md)-Datei. Der Empfänger liest sie nicht. Der Score-Code liest sie. |
 
 Der Standard von `BODYHOOK_MAX_PENDING_MB` fasst den ganzen Verlauf eines langjährigen Nutzers. Etwa 2,3 Millionen Samples sind als Batches etwa 0,8 GB. Das Limit lässt auf einer SD-Karte mit 32 GB Platz. Senke es, wenn die Karte klein ist. Ein Batch, den der Empfänger verarbeitet hat, zählt nicht mit.
 

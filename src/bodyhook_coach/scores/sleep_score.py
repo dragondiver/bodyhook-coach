@@ -57,6 +57,7 @@ class SleepScore:
     regularity_sd_min: float | None  # standard deviation of the sleep onset, in minutes
     regularity_nights: int  # nights with a sleep onset among the last 7
     stages: dict[str, Stage]
+    skipped_samples: int = 0  # sleep rows that the reader could not use
 
 
 def _clamp(value: float) -> float:

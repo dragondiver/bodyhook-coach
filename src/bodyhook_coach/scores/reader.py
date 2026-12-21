@@ -5,6 +5,7 @@ import math
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
+from ..profile import Profile
 from ..store import Store
 from .day import day_bounds
 from .recovery import (
@@ -18,6 +19,14 @@ from .recovery import (
 )
 from .sleep import SleepDay, SleepSample, Source, sleep_days
 from .sleep_score import DEFAULT_TARGET_HOURS, REGULARITY_NIGHTS, SleepScore, sleep_score
+from .strain import (
+    CONTEXT_DAYS,
+    HeartRateSample,
+    StrainResult,
+    Workout,
+    WorkoutData,
+    strain,
+)
 
 # A day in a zone other than the default starts up to 26 hours away from the default day. The
 # pure functions decide the day exactly, so the reader loads more than needed.
@@ -34,7 +43,12 @@ QUERY_SLACK = timedelta(milliseconds=1)
 
 
 def parse_time(text: str) -> datetime:
-    return datetime.fromisoformat(text)  # the format has a `Z` suffix; Python 3.11+ reads it
+    """A time of the data format. The format has a `Z` suffix; Python 3.11+ reads it. A time
+    without a zone is not valid: the calculation would compare it with times that have one."""
+    instant = datetime.fromisoformat(text)
+    if instant.tzinfo is None:
+        raise ValueError("time has no time zone")
+    return instant
 
 
 def format_time(instant: datetime) -> str:
@@ -55,23 +69,51 @@ def to_sample(raw: str) -> SleepSample | None:
     )
 
 
+# What a row of the store can do wrong: not JSON, a field missing, a field of the wrong type, a
+# time without a zone or with a number that is too large. JSONDecodeError is a ValueError.
+UNUSABLE_ROW = (ValueError, TypeError, KeyError, AttributeError, OverflowError)
+
+
 def read_sleep_samples(
-    store: Store, first_day: date, last_day: date, default_time_zone: str
+    store: Store,
+    first_day: date,
+    last_day: date,
+    default_time_zone: str,
+    skipped: list[int] | None = None,
 ) -> list[SleepSample]:
-    """The sleep samples that can belong to a night that ends from `first_day` to `last_day`."""
+    """The sleep samples that can belong to a night that ends from `first_day` to `last_day`.
+
+    A row that cannot be parsed is skipped. `skipped[0]` counts such rows, if the caller gives it.
+    """
     begin = window_start(first_day, default_time_zone)
     end = day_bounds(last_day, default_time_zone)[1] + MARGIN
     floor = format_time(begin - MAX_SAMPLE_LENGTH)
     rows = store.samples_overlapping("sleep", format_time(begin), format_time(end), floor)
-    return [s for s in map(to_sample, rows) if s is not None]
+    samples = []
+    for raw in rows:
+        try:
+            sample = to_sample(raw)
+        except UNUSABLE_ROW:
+            if skipped is not None:
+                skipped[0] += 1
+            continue
+        if sample is not None:
+            samples.append(sample)
+    return samples
 
 
 def window_start(first_day: date, default_time_zone: str) -> datetime:
     return day_bounds(first_day, default_time_zone)[0] - MARGIN
 
 
-def read_sleep_days(store: Store, first_day: date, last_day: date, default_time_zone: str) -> list[SleepDay]:
-    samples = read_sleep_samples(store, first_day, last_day, default_time_zone)
+def read_sleep_days(
+    store: Store,
+    first_day: date,
+    last_day: date,
+    default_time_zone: str,
+    skipped: list[int] | None = None,
+) -> list[SleepDay]:
+    samples = read_sleep_samples(store, first_day, last_day, default_time_zone, skipped)
     return sleep_days(
         samples, first_day, last_day, default_time_zone, window_start(first_day, default_time_zone)
     )
@@ -119,13 +161,7 @@ def _load(
     for raw in rows:
         try:
             sample = parse(raw)
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            AttributeError,
-            OverflowError,
-        ):  # JSONDecodeError is a ValueError
+        except UNUSABLE_ROW:
             skipped[0] += 1
             continue
         if sample is not None:
@@ -139,13 +175,15 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
     and the wrist temperature over all nights. A day costs at most 1 + 2 * 35 + 2 = 73 queries.
     """
     first = day - timedelta(days=WEEK_NIGHTS + BASELINE_NIGHTS - 1)
+    skipped = [0]  # rows that could not be read
     sleeps = {
-        d.day: d.main_sleep for d in read_sleep_days(store, first, day, default_time_zone) if d.main_sleep
+        d.day: d.main_sleep
+        for d in read_sleep_days(store, first, day, default_time_zone, skipped)
+        if d.main_sleep
     }
     if not sleeps:
-        return recovery(day, {})
+        return replace(recovery(day, {}), skipped_samples=skipped[0])
     # Both types are small: a few values for each night, so one query covers all nights.
-    skipped = [0]  # rows that could not be read
     span_start = min(s.start for s in sleeps.values())
     span_end = max(s.end for s in sleeps.values())
     respiratory = _load(
@@ -180,6 +218,91 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
 def read_sleep_score(
     store: Store, day: date, default_time_zone: str, target_hours: float = DEFAULT_TARGET_HOURS
 ) -> SleepScore:
-    """The sleep score of `day`. One query: the sleep samples of the last 7 nights."""
+    """The sleep score of `day`. One query: the sleep samples of the last 7 nights. A row that cannot
+    be read is skipped and counted in `skipped_samples`."""
     first = day - timedelta(days=REGULARITY_NIGHTS - 1)
-    return sleep_score(read_sleep_days(store, first, day, default_time_zone), day, target_hours)
+    skipped = [0]
+    days = read_sleep_days(store, first, day, default_time_zone, skipped)
+    return replace(sleep_score(days, day, target_hours), skipped_samples=skipped[0])
+
+
+def parse_workout(raw: str) -> Workout | None:
+    data = json.loads(raw)
+    if "activity" not in data:
+        return None
+    activity = data["activity"]
+    if not isinstance(activity, str):
+        raise TypeError("activity is not a text")
+    time_zone = data.get("time_zone")
+    if time_zone is not None and not isinstance(time_zone, str):
+        raise TypeError("time_zone is not a text")
+    return Workout(parse_time(data["start"]), parse_time(data["end"]), activity, time_zone)
+
+
+def parse_heart_rate_sample(raw: str) -> HeartRateSample | None:
+    data = json.loads(raw)
+    if "value" not in data:
+        return None
+    if not _number(data["value"]):
+        raise ValueError("value is not a finite number")
+    points = tuple((p["offset_s"], p["value"]) for p in data.get("points", []))
+    if not all(_number(offset) and offset >= 0 and _number(value) for offset, value in points):
+        raise ValueError("points are not usable")
+    return HeartRateSample(parse_time(data["start"]), parse_time(data["end"]), data["value"], points)
+
+
+def read_strain(store: Store, day: date, profile: Profile) -> StrainResult:
+    """The strain of `day`. Queries, all read-only:
+
+    - 1 for the workouts of the last 28 days,
+    - 1 for each of those workouts for the heart rate, only inside the workout (W queries),
+    - if there is a workout: 1 for the sleep and 1 for each night from 61 to 7 days before `day`
+      that has a main sleep, for the heart rate inside that sleep (at most 55 queries).
+
+    A day without a workout in 28 days costs 1 query. A day with 10 workouts and 55 nights costs
+    1 + 10 + 1 + 55 = 67. The nights for the resting heart rate go back 61 days, because the
+    comparison of step 5 needs the baseline of each of the 28 days. A row that cannot be read is
+    skipped and counted in `skipped_samples`.
+    """
+    zone = profile.time_zone
+    first = day - timedelta(days=CONTEXT_DAYS - 1)
+    skipped = [0]
+    begin = window_start(first, zone)  # a workout can start up to 26 hours from its day
+    end = day_bounds(day, zone)[1] + MARGIN
+    workouts = _load(store, "workout", begin, end, parse_workout, MAX_SAMPLE_LENGTH, skipped)
+    loaded = [
+        WorkoutData(
+            w,
+            _load(
+                store, "heart_rate", w.start, w.end, parse_heart_rate_sample, MAX_VITAL_SAMPLE_LENGTH, skipped
+            ),
+        )
+        for w in workouts
+    ]
+    nights: dict[date, NightData] = {}
+    if loaded:
+        sleep_first, sleep_last = (
+            first - timedelta(days=WEEK_NIGHTS + BASELINE_NIGHTS - 1),
+            day - timedelta(days=WEEK_NIGHTS),
+        )
+        for d in read_sleep_days(store, sleep_first, sleep_last, zone, skipped):
+            if d.main_sleep:
+                start, finish = d.main_sleep.start, d.main_sleep.end
+                nights[d.day] = NightData(
+                    start,
+                    finish,
+                    heart_rates=_load(
+                        store, "heart_rate", start, finish, parse_reading, MAX_VITAL_SAMPLE_LENGTH, skipped
+                    ),
+                )
+    result = strain(
+        day,
+        loaded,
+        nights,
+        default_time_zone=zone,
+        sex=profile.sex,
+        max_heart_rate=profile.max_heart_rate,
+        year_of_birth=profile.year_of_birth,
+        resting_heart_rate=profile.resting_heart_rate,
+    )
+    return replace(result, skipped_samples=skipped[0])

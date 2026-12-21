@@ -36,3 +36,31 @@ def test_both_languages_name_the_new_setting_and_no_longer_say_the_receiver_is_b
         text = read(name)
         assert "BODYHOOK_MAX_PENDING_MB" in text and "Retry-After" in text
         assert "Issue #7" not in text
+
+
+def test_profile_documents_say_the_same_and_name_each_key():
+    from bodyhook_coach.profile import KEYS
+
+    english, german = read("profile.md"), read("profile.de.md")
+    blocks = re.compile(r"```\w*\n(.*?)```", re.DOTALL)
+    assert blocks.findall(english) == blocks.findall(german)
+    rows = re.compile(r"^\| `(\w+)` \|", re.MULTILINE)
+    assert rows.findall(english) == rows.findall(german) == list(KEYS)
+    assert "BODYHOOK_PROFILE" in english and "BODYHOOK_PROFILE" in german
+
+
+def test_strain_documents_name_each_reason_code_in_both_languages():
+    from bodyhook_coach.scores import strain
+
+    codes = [
+        strain.WORKOUT_WITHOUT_HEART_RATE,
+        strain.NO_MAX_HEART_RATE,
+        strain.NO_RESTING_HEART_RATE,
+        strain.NO_SEX,
+        strain.HEART_RATE_RANGE_INVALID,
+        strain.STRENGTH_HINT,
+    ]
+    for name in ("scores/strain.md", "scores/strain.de.md"):
+        text = read(name)
+        for code in codes:
+            assert f"`{code}`" in text, (name, code)

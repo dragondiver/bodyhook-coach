@@ -65,7 +65,7 @@ This rule is decided. The baseline is the 28 nights before the last 7 nights. It
 
 ### Profile
 
-This rule is proposed. The profile is a local file of the user. It is planned and not built. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
+This rule is proposed. The profile is a local file of the user. The code reads and checks it ([description](../profile.md)). No endpoint uses it yet. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
 
 Mark: Convention.
 
