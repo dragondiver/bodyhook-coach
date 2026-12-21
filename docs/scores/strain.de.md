@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Schritt 6 beschreibt die Berechnung der Zahl und ist entschieden. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 4 und 6 sind entschieden: Nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -51,7 +51,7 @@ Offen: Für Frauen druckt eine Arbeit den Exponenten 1,67 (Ulmer 2019). Für ein
 
 Strain des Tages = Summe der TRIMP aller Workouts, die an dem Tag beginnen.
 
-Vermerk: Konvention. Der Coach zählt keine Aktivität, die nicht in einem Workout liegt. Banister hat die Formel für Trainingseinheiten gemacht.
+Vermerk: Konvention. Der Coach zählt keine Aktivität, die nicht in einem Workout liegt. Die Arbeiten, die die Formel von Banister drucken, wenden sie auf einzelne Trainingseinheiten an (Ulmer 2019, Desgorces 2020, Crawford 2018). Das Projekt hat keine Studie gefunden, die sie auf einen ganzen Tag anwendet. Ein Nutzer, der einen Spaziergang im Strain haben will, muss ihn als Workout aufzeichnen.
 
 ### 5. Einordnung
 

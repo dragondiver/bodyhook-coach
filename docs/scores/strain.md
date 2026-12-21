@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Step 6 gives the calculation of the number, and it is decided. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 4 and 6 are decided: only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -51,7 +51,7 @@ Open: for women, one paper prints the exponent 1.67 (Ulmer 2019). The project di
 
 Strain of the day = sum of the TRIMP of all workouts that start on the day.
 
-Mark: Convention. The coach does not count activity that is not in a workout. Banister made the formula for training sessions.
+Mark: Convention. The coach does not count activity that is not in a workout. The papers that print the formula of Banister use it for single training sessions (Ulmer 2019, Desgorces 2020, Crawford 2018). The project found no study that uses it for a full day. A user who wants a walk in the strain must record the walk as a workout.
 
 ### 5. Rating
 
