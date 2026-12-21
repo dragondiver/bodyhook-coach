@@ -70,7 +70,9 @@ def test_score_documents_have_the_same_number_of_proposed_marks_in_both_language
     for name in ("README", "sleep", "recovery", "strain"):
         english, german = read(f"scores/{name}.md"), read(f"scores/{name}.de.md")
         assert len(re.findall(r"Proposed:", english)) == len(re.findall(r"Vorgeschlagen:", german)), name
-        assert len(re.findall(r"Mark: Convention", english)) == len(re.findall(r"Vermerk: Konvention", german)), name
+        assert len(re.findall(r"Mark: Convention", english)) == len(
+            re.findall(r"Vermerk: Konvention", german)
+        ), name
 
 
 def test_the_decided_rules_of_21_12_2026_are_not_marked_proposed():
