@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 from .day import day_of, night_day, resolve_zone
 
-FORMULA_VERSION = "sleep-measurements-2"
+FORMULA_VERSION = "sleep-measurements-3"
 
 JOIN_GAP = timedelta(minutes=60)  # samples that are less than this apart form one block
 LONG_AWAKENING = timedelta(minutes=5)  # an awakening is long if it is longer than this
@@ -56,6 +56,7 @@ class Nap:
     start: datetime
     end: datetime
     asleep_s: float
+    source: Source | None = None  # the source of the block
 
 
 @dataclass(frozen=True)
@@ -172,33 +173,53 @@ def _asleep_s(block: Block) -> float:
     return _seconds(sum((s.end - s.start for s in block.samples if s.stage in ASLEEP_STAGES), timedelta()))
 
 
-def sleep_day(
-    samples: list[SleepSample], day: date, default_time_zone: str, window_start: datetime | None = None
-) -> SleepDay:
-    """Main sleep and naps of one day. `samples` can hold any days and any sources."""
+def overlaps(a: Block, b: Block) -> bool:
+    """Two blocks overlap if they share time. Blocks that only touch (one ends where the other
+    starts) do not overlap. Convention (docs/scores/README.md, "Main sleep")."""
+    return a.start < b.end and b.start < a.end
+
+
+def _precedence(block: Block) -> tuple:
+    """Order of the blocks when blocks of two sources overlap: a watch first, then the longest
+    block, then the names of the source (`bundle_id`, `product_type`), then the start. The last
+    two make the order stable."""
+    source = block.samples[0].source
+    return (not source.is_watch, -block.length, source.bundle_id, source.product_type or "", block.start)
+
+
+def select_blocks(samples: list[SleepSample]) -> list[Block]:
+    """The blocks of all sources, without the blocks that lose against an overlapping block.
+
+    The coach makes blocks for each source. Samples of different sources are never joined. A block
+    is ignored as a whole, not cut, if it overlaps a kept block of a different source. The blocks
+    are tried in the order of `_precedence`, so a block that was ignored does not ignore another
+    block. Two blocks of the same source never overlap, because `build_blocks` joins them.
+    Returns the kept blocks in time order.
+    """
     by_source: dict[Source, list[SleepSample]] = {}
     for sample in samples:
         by_source.setdefault(sample.source, []).append(sample)
+    blocks = [b for source_samples in by_source.values() for b in build_blocks(source_samples)]
+    kept: list[Block] = []
+    for block in sorted(blocks, key=_precedence):
+        if not any(overlaps(block, other) for other in kept):
+            kept.append(block)
+    return sorted(kept, key=lambda b: (b.start, b.end))
 
-    candidates: dict[Source, list[Block]] = {}
-    for source, source_samples in by_source.items():
-        blocks = [b for b in build_blocks(source_samples) if _block_day(b, default_time_zone) == day]
-        if blocks:
-            candidates[source] = blocks
-    if not candidates:
+
+def sleep_day(
+    samples: list[SleepSample], day: date, default_time_zone: str, window_start: datetime | None = None
+) -> SleepDay:
+    """Main sleep and naps of one day. `samples` can hold any days and any sources.
+
+    The source is selected for each block (docs/scores/README.md, "Main sleep"). The main sleep is
+    the longest kept block that ends on the day, from any source. Each other block is a nap.
+    """
+    blocks = [b for b in select_blocks(samples) if _block_day(b, default_time_zone) == day]
+    if not blocks:
         return SleepDay(day, FORMULA_VERSION, None, (), NO_SLEEP)
-
-    # A watch comes before other sources. Among equal sources, the one with the longest block wins.
-    def rank(item: tuple[Source, list[Block]]) -> tuple:
-        source, blocks = item
-        longest = max(b.length for b in blocks)
-        return (not source.is_watch, -longest, source.bundle_id, source.product_type or "")
-
-    source, blocks = min(candidates.items(), key=rank)
     main = max(blocks, key=lambda b: (b.length, b.start))
-    naps = tuple(
-        Nap(b.start, b.end, _asleep_s(b)) for b in sorted(blocks, key=lambda b: b.start) if b is not main
-    )
+    naps = tuple(Nap(b.start, b.end, _asleep_s(b), b.samples[0].source) for b in blocks if b is not main)
     return SleepDay(day, FORMULA_VERSION, measure(main, default_time_zone, window_start), naps, None)
 
 
@@ -228,6 +249,8 @@ __all__ = [
     "build_blocks",
     "day_of",
     "measure",
+    "overlaps",
+    "select_blocks",
     "sleep_day",
     "sleep_days",
 ]

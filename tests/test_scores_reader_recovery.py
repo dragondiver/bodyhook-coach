@@ -379,3 +379,31 @@ def test_respiratory_rate_and_wrist_temperature_come_from_the_source_of_the_main
         plan.append(usable("sleeping_wrist_temperature", a, b, value=36.0 + 0.1 * (n % 3), unit="degC"))
     store.save(Plan(usable=plan))
     assert read_recovery(store, DAY, BERLIN).hints == ()
+
+
+def test_a_phone_night_is_the_main_sleep_and_has_no_hrv_value_even_if_a_watch_napped_in_the_afternoon(
+    settings,
+):
+    store = Store(settings.db_path)
+    start, end = at(DAY - timedelta(days=1), 22), at(DAY, 5)
+    nap = at(DAY, 11)  # 12:00 in Berlin, on the day, no overlap with the night
+    store.save(
+        Plan(
+            usable=[
+                usable("sleep", start, end, stage="asleep_unspecified", time_zone=BERLIN, source=PHONE),
+                usable("sleep", nap, nap + timedelta(minutes=40), stage="asleep_core", time_zone=BERLIN),
+                # The watch wrote a heartbeat series inside the night of the phone. It must not count.
+                usable(
+                    "heartbeat_series",
+                    start + timedelta(hours=1),
+                    start + timedelta(hours=1, seconds=60),
+                    beats=[0.0, 0.8, 1.7, 2.5, 3.4],
+                    gaps=[],
+                ),
+            ]
+            + phone_vitals(DAY, 55.0, with_series=False)
+        )
+    )
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.hrv.night_count == 0 and result.hrv.night_value is None
+    assert result.heart_rate.night_count == 30 and result.heart_rate.night_value == pytest.approx(55.0)

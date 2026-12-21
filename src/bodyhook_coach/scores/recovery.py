@@ -13,7 +13,7 @@ from itertools import pairwise
 
 from .sleep import Source
 
-RECOVERY_FORMULA_VERSION = "recovery-2"
+RECOVERY_FORMULA_VERSION = "recovery-3"
 
 # Step 1. Mark: Convention.
 MIN_INTERVAL_MS = 300.0

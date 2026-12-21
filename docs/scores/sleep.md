@@ -2,7 +2,7 @@
 
 [Deutsch](sleep.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The reason codes are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The rule for the main sleep (the source is selected for each block) is decided. The reason codes and the hint `sleep_truncated` are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Sleep rates the main sleep of a night against published thresholds for adults. It uses three parts: duration, efficiency and regularity. The sleep stages are in the result as measurements, but they do not change the number.
 

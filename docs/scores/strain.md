@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. Also decided (convention, 21.12.2026): the age, the profile without sex, the time of a heart rate value, the day without a workout, the day without heart rate, the last 28 days, and workouts that overlap. Everything else in this document is proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -21,7 +21,7 @@ Strain is the training load of a day. The coach calculates it from the heart rat
 1. If the profile contains a maximum heart rate, the coach uses it.
 2. If not, the coach calculates 208 − 0.7 × age (Tanaka 2001). The result says that the value is an estimate.
 3. The coach does not increase the value from the heart rate in workouts.
-4. Proposed: The age is the year of the day minus the year of birth. The data has no date of birth. If the year of birth is later than the year of the day, there is no estimate.
+4. The age is the year of the day minus the year of birth. The data has no date of birth. If the year of birth is later than the year of the day, there is no estimate. Mark: Convention.
 
 Mark: Source for the formula. A formula with age gives a value for the mean person. In a study with 3,320 persons, the standard error of a formula of this type was 10.8 beats per minute (Nes 2013). A measured value in the profile is better.
 
@@ -52,11 +52,13 @@ Mark: Source. Three papers print this formula for men and give Banister as its o
 
 The coach uses the sex from the profile to select the formula.
 
-Proposed: If the profile has no sex, there is no result and the reason code is `no_sex`. The coach does not assume a sex.
+If the profile has no sex, there is no result and the reason code is `no_sex`. The coach does not assume a sex. Mark: Convention. The two formulas are different. With the formula for men, the strain of a woman is too low: approximately 73 and not 84 for one hour at 60 % of the heart rate reserve.
 
 For women, the coach uses 0.86 × e^(1.67 × fraction) as the last two factors. One paper prints the formula for men and for women and gives a book chapter of Banister from 1991 as its origin (Legall 2024). The project did not read the book chapter.
 
-Proposed: A heart rate value counts if it is from the start (included) to the end (excluded) of the workout. A sample with `points` gives one value for each point, at the start of the sample plus the offset. A sample without `points` gives its average at its start. The coach uses the samples of all sources and sorts the values by time. The last value of a workout lasts until the end of the workout, with a maximum of 5 minutes. If the resting heart rate is not lower than the maximum heart rate, the fraction is not defined. Then there is no result and the reason code is `heart_rate_range_invalid`.
+A heart rate value counts until the next value, for a maximum of 5 minutes. The last value counts until the end of the workout, also for a maximum of 5 minutes. Mark: Convention.
+
+Proposed: A heart rate value counts if it is from the start (included) to the end (excluded) of the workout. A sample with `points` gives one value for each point, at the start of the sample plus the offset. A sample without `points` gives its average at its start. The coach uses the samples of all sources and sorts the values by time. If the resting heart rate is not lower than the maximum heart rate, the fraction is not defined. Then there is no result and the reason code is `heart_rate_range_invalid`.
 
 ### 4. Strain of the day
 
@@ -64,13 +66,29 @@ Strain of the day = sum of the TRIMP of all workouts that start on the day.
 
 Mark: Convention. The coach does not count activity that is not in a workout. The papers that print the formula of Banister use it for single training sessions (Ulmer 2019, Desgorces 2020, Crawford 2018). The project found no study that uses it for a full day. A user who wants a walk in the strain must record the walk as a workout.
 
-Proposed: A day without a workout has strain 0 and number 0, and the coach needs no value from the profile for it. A day with workouts but without any heart rate has no strain value, because 0 would say that the user did not train.
+A day without a workout has strain 0 and number 0, and the coach needs no value from the profile for it. A day with workouts but without any heart rate has no strain value, because 0 would say that the user did not train. Mark: Convention.
+
+Workouts that overlap: two apps can record the same workout. Without a rule, the strain of such a day is two times too high. If two workouts of different sources overlap in time, only one of them counts for the strain of the day:
+
+1. The workout that has heart rate values that step 3 can use counts.
+2. If both have such values, the longer workout counts.
+3. Two workouts of the same source both count, also if they overlap.
+
+The day of the workout that counts is still the day of its start. The result says how many workouts that start on the day were ignored as duplicates (`duplicates_ignored`). The 28 days of step 5 use the same rule. Mark: Convention. The heart rate comes from all sources (see step 3, proposed), so two overlapping workouts usually both have heart rate values. Then the longer workout counts.
+
+These details are proposed and not decided:
+
+- Two workouts overlap if they share time. Workouts that only touch do not overlap.
+- If both workouts are equal, the earlier start decides, then the order of `bundle_id` and `product_type`.
+- The coach tries the workouts in this order: with heart rate values first, then the longer workout, then the earlier start, then the order of the names. A workout is ignored if it overlaps a workout that counts and has a different source. An ignored workout does not ignore another workout. In a chain A–B–C, where A overlaps B and B overlaps C, B is ignored if A comes first. C then counts, because B does not count.
 
 ### 5. Rating
 
 The coach compares the strain of the day with the days of the last 28 days. It also compares the sum of the last 7 days with the mean week of the last 28 days. These two comparisons only describe the load.
 
-Proposed: The last 28 days are the day and the 27 days before it. The last 7 days are the day and the 6 days before it. The mean week is the sum of the 28 days divided by 4. A day without a workout counts as 0. A day without a result is not in the numbers, and the result says how many days are missing. The coach gives these values and no label. Each of the 28 days uses its own baseline for the resting heart rate.
+The last 28 days are the day and the 27 days before it. Mark: Convention.
+
+Proposed: The last 7 days are the day and the 6 days before it. The mean week is the sum of the 28 days divided by 4. A day without a workout counts as 0. A day without a result is not in the numbers, and the result says how many days are missing. The coach gives these values and no label. Each of the 28 days uses its own baseline for the resting heart rate.
 
 The coach does not use the ratio of the two values to predict an injury. A critical paper found no evidence that supports this use (Impellizzeri 2020).
 
@@ -97,7 +115,7 @@ Mark: Convention. The number is absolute: the same strain gives the same number 
 | No maximum heart rate and no year of birth in the profile | No result | `no_max_heart_rate` |
 | No baseline and no resting heart rate in the profile | No result | `no_resting_heart_rate` |
 | Day without a workout | Strain is 0 | none |
-| Proposed: No sex in the profile | No result | `no_sex` |
+| No sex in the profile | No result | `no_sex` |
 | Proposed: Resting heart rate not lower than the maximum heart rate | No result | `heart_rate_range_invalid` |
 
 Proposed: If more than one reason applies, the result lists all of them.
@@ -107,7 +125,7 @@ The coach can calculate strain from the first workout with heart rate, if a rest
 ## Limits
 
 - A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020). The result for a strength workout has a hint. Proposed: The activities `traditional_strength_training` and `functional_strength_training` have the hint. The code of the hint is `strength_workout_heart_rate`.
-- If two sources record the same workout, the coach counts the workout two times and the strain is too high. The coach does not find workouts that overlap. A rule for this case is open.
+- The rule for workouts that overlap also ignores a workout of another source that only overlaps by chance, for example a walk that a second app records during a ride. The coach does not compare the activities.
 - A source that writes one heart rate sample every 2 minutes gives a less accurate TRIMP than a source that writes a sample every 5 seconds.
 - A different method uses the effort that the athlete gives for a session, multiplied by the minutes (Foster 2001, as reported in Haddad 2017). A review of 36 studies found it valid and reliable (Haddad 2017). The coach does not use it in this version, because the user must enter the effort. Apple writes an estimated effort for some workouts. The project found no peer-reviewed study of this estimate.
 

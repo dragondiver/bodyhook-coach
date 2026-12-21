@@ -243,7 +243,9 @@ def parse_workout(raw: str) -> Workout | None:
     time_zone = data.get("time_zone")
     if time_zone is not None and not isinstance(time_zone, str):
         raise TypeError("time_zone is not a text")
-    return Workout(parse_time(data["start"]), parse_time(data["end"]), activity, time_zone)
+    return Workout(
+        parse_time(data["start"]), parse_time(data["end"]), activity, time_zone, parse_source(data)
+    )
 
 
 def parse_heart_rate_sample(raw: str) -> HeartRateSample | None:

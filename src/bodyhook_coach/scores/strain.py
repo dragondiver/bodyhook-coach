@@ -18,8 +18,9 @@ from datetime import date, datetime, timedelta
 
 from .day import workout_day
 from .recovery import NightData, baseline_heart_rate
+from .sleep import Source
 
-STRAIN_FORMULA_VERSION = "strain-2"
+STRAIN_FORMULA_VERSION = "strain-3"
 
 # Step 1. Source: Tanaka 2001.
 TANAKA_INTERCEPT = 208.0
@@ -55,6 +56,7 @@ class Workout:
     end: datetime
     activity: str
     time_zone: str | None = None
+    source: Source | None = None  # workouts of the same source never replace each other
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,7 @@ class StrainResult:
     hints: tuple[str, ...]
     context: LoadContext | None
     skipped_samples: int = 0  # rows that the reader could not use
+    duplicates_ignored: int = 0  # workouts that start on the day and lost against an overlapping workout
 
 
 # --- Steps 1 and 2 -------------------------------------------------------------------------------
@@ -203,6 +206,54 @@ def trimp(
         fraction = min(1.0, max(0.0, (rate - resting) / (maximum - resting)))
         total += minutes * fraction * factor * math.exp(exponent * fraction)
     return total
+
+
+# --- Step 4: workouts that overlap ---------------------------------------------------------------
+
+
+def workouts_overlap(a: Workout, b: Workout) -> bool:
+    """Two workouts overlap if they share time. Workouts that only touch do not overlap."""
+    return a.start < b.end and b.start < a.end
+
+
+def _priority(data: WorkoutData) -> tuple:
+    """The order in which overlapping workouts of different sources are tried. Convention: first
+    a workout with heart rate values that the strain can use (`heart_rate_values`), then the
+    longer workout, then the earlier start, then the names of the source. The last two make the
+    order stable."""
+    w = data.workout
+    source = w.source or Source("")
+    return (
+        not heart_rate_values(data.heart_rates, w),
+        -(w.end - w.start),
+        w.start,
+        source.bundle_id,
+        source.product_type or "",
+        w.end,
+        w.activity,
+    )
+
+
+def drop_duplicate_workouts(workouts: Sequence[WorkoutData]) -> tuple[list[WorkoutData], list[WorkoutData]]:
+    """Two apps can record the same workout. Convention (docs/scores/strain.md, step 4): if two
+    workouts of different sources overlap, only one counts. Workouts of the same source all count,
+    also if they overlap.
+
+    The workouts are tried in the order of `_priority`. A workout is dropped if it overlaps a
+    workout that is already kept and has a different source. A dropped workout does not drop
+    another workout. This also settles a chain A-B-C: B is dropped by A and does not drop C.
+    Returns the kept workouts and the dropped workouts, each in time order.
+    """
+    kept: list[WorkoutData] = []
+    dropped: list[WorkoutData] = []
+    for data in sorted(workouts, key=_priority):
+        loses = any(
+            other.workout.source != data.workout.source and workouts_overlap(other.workout, data.workout)
+            for other in kept
+        )
+        (dropped if loses else kept).append(data)
+    by_time = lambda d: (d.workout.start, d.workout.end)
+    return sorted(kept, key=by_time), sorted(dropped, key=by_time)
 
 
 # --- Steps 4 to 6 --------------------------------------------------------------------------------
@@ -304,7 +355,8 @@ def strain(
     """The strain of one day.
 
     `workouts`: the workouts of the days `day - 27` to `day` with their heart rate samples. The
-    result lists the workouts of `day`. The other days give the context of step 5.
+    result lists the workouts of `day`. The other days give the context of step 5. Workouts that
+    overlap are settled first, for all days (`drop_duplicate_workouts`).
     `nights`: the data of each day from `day - 61` to `day - 7`. The baseline of each of the 28
     days is the 28 nights from 34 to 7 days before that day. A day without a main sleep is
     missing or None. The sleeping heart rate needs 30 samples in a night, as in the recovery.
@@ -317,8 +369,12 @@ def strain(
         "year_of_birth": year_of_birth,
         "profile_resting": resting_heart_rate,
     }
-    days = {d: _day(d, workouts, nights, **profile) for d in _context_days(day)}
+    kept, dropped = drop_duplicate_workouts(workouts)
+    days = {d: _day(d, kept, nights, **profile) for d in _context_days(day)}
     today = days[day]
+    duplicates = sum(
+        1 for w in dropped if workout_day(w.workout.start, w.workout.time_zone, default_time_zone) == day
+    )
     hints = (STRENGTH_HINT,) if any(load.strength_hint for load in today.workouts) else ()
     return StrainResult(
         day=day,
@@ -333,6 +389,7 @@ def strain(
         resting_source=today.resting[1] if today.resting else None,
         hints=hints,
         context=_context(day, {d: v.strain for d, v in days.items()}),
+        duplicates_ignored=duplicates,
     )
 
 
