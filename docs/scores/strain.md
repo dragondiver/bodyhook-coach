@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. The calculation of the number is open (step 6). All steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Step 6 gives the calculation of the number, and it is decided. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -63,7 +63,16 @@ Mark: Convention.
 
 ### 6. Number
 
-Open. The calculation of the number for strain is not decided. The project found no peer-reviewed description of the strain scales that manufacturers use.
+Number = 100 × (1 − e^(−strain of the day / 100))
+
+| Strain of the day (TRIMP) | Number |
+|---|---|
+| 17 | 16 |
+| 73 | 52 |
+| 167 | 81 |
+| 300 | 95 |
+
+Mark: Convention. The number is absolute: the same strain gives the same number for each day and each user. The curve becomes flatter for high values, so two hard workouts on one day stay on the scale. The divisor 100 puts one hour of training at 60 % of the heart rate reserve near the middle of the scale. The project found no peer-reviewed description of the strain scales that manufacturers use.
 
 ## Missing data
 

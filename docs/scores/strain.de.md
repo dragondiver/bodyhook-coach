@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Berechnung der Zahl ist offen (Schritt 6). Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Schritt 6 beschreibt die Berechnung der Zahl und ist entschieden. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -63,7 +63,16 @@ Vermerk: Konvention.
 
 ### 6. Zahl
 
-Offen. Die Berechnung der Zahl für Strain ist nicht entschieden. Das Projekt hat keine begutachtete Beschreibung der Strain-Skalen gefunden, die Hersteller benutzen.
+Zahl = 100 × (1 − e^(−Strain des Tages / 100))
+
+| Strain des Tages (TRIMP) | Zahl |
+|---|---|
+| 17 | 16 |
+| 73 | 52 |
+| 167 | 81 |
+| 300 | 95 |
+
+Vermerk: Konvention. Die Zahl ist absolut: Derselbe Strain gibt für jeden Tag und jeden Nutzer dieselbe Zahl. Die Kurve wird bei hohen Werten flacher, deshalb bleiben zwei harte Workouts an einem Tag auf der Skala. Der Divisor 100 legt eine Stunde Training bei 60 % der Herzfrequenzreserve nahe an die Mitte der Skala. Das Projekt hat keine begutachtete Beschreibung der Strain-Skalen gefunden, die Hersteller benutzen.
 
 ## Fehlende Daten
 
