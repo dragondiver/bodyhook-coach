@@ -43,7 +43,7 @@ Jede Regel sagt, ob sie entschieden oder vorgeschlagen ist.
 
 ### Tag
 
-Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone oder ist die Zeitzone ungültig, nimmt der Coach die Zeitzone aus dem Profil des Nutzers.
+Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers. Vorgeschlagen: Der Coach tut dasselbe, wenn die Zeitzone des Samples ungültig ist.
 
 Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zone` im Datenformat optional ist. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
 
@@ -55,7 +55,7 @@ Diese Regel ist entschieden.
 2. Er fasst Schlaf-Samples, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen.
 3. Der Hauptschlaf ist der längste Block, der an dem Tag endet. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen, sie ändern aber keine Zahl.
 
-Der Coach wählt die Quelle für jeden Tag, nicht für jeden Block. Die Länge eines Blocks ist die Zeit von seinem Beginn bis zu seinem Ende. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0.
+Diese Einzelheiten sind vorgeschlagen und nicht entschieden. Der Coach wählt die Quelle für jeden Tag, nicht für jeden Block. Die Länge eines Blocks ist die Zeit von seinem Beginn bis zu seinem Ende. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0.
 
 Vermerk: Konvention. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer kurz aufsteht. Ist der Nutzer in der Nacht länger als 60 Minuten wach, wird die Nacht zu zwei Blöcken, und nur der längere Block zählt.
 
