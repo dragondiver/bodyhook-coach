@@ -103,6 +103,7 @@ The coach can calculate strain from the first workout with heart rate, if a rest
 ## Limits
 
 - A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020). The result for a strength workout has a hint. Proposed: The activities `traditional_strength_training` and `functional_strength_training` have the hint. The code of the hint is `strength_workout_heart_rate`.
+- If two sources record the same workout, the coach counts the workout two times and the strain is too high. The coach does not find workouts that overlap. A rule for this case is open.
 - A source that writes one heart rate sample every 2 minutes gives a less accurate TRIMP than a source that writes a sample every 5 seconds.
 - A different method uses the effort that the athlete gives for a session, multiplied by the minutes (Foster 2001, as reported in Haddad 2017). A review of 36 studies found it valid and reliable (Haddad 2017). The coach does not use it in this version, because the user must enter the effort. Apple writes an estimated effort for some workouts. The project found no peer-reviewed study of this estimate.
 

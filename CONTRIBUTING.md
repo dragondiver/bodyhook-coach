@@ -16,7 +16,6 @@ Do not put personal health data into issues, pull requests or test files. Use in
 - Each step of a score calculation and each health claim needs a peer-reviewed source with a DOI or a PMID. This holds for code comments, documentation and texts that a user sees.
 - The source is in `docs/scores/`. A step without a source has the mark "Convention".
 - The reference list says if the project read the full text or only the abstract.
-- A new step needs its source before it goes into the code.
 
 ## Development
 

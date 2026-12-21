@@ -103,6 +103,7 @@ Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein
 ## Grenzen
 
 - Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis. Vorgeschlagen: Die Aktivitäten `traditional_strength_training` und `functional_strength_training` haben den Hinweis. Der Code des Hinweises ist `strength_workout_heart_rate`.
+- Zeichnen zwei Quellen dasselbe Workout auf, zählt der Coach das Workout zweimal, und der Strain ist zu hoch. Der Coach erkennt keine Workouts, die sich überlappen. Eine Regel für diesen Fall ist offen.
 - Eine Quelle, die alle 2 Minuten ein Herzfrequenz-Sample schreibt, liefert einen weniger genauen TRIMP als eine Quelle, die alle 5 Sekunden ein Sample schreibt.
 - Eine andere Methode benutzt die Anstrengung, die der Sportler für eine Einheit angibt, mal die Minuten (Foster 2001, nach Haddad 2017). Ein Review von 36 Studien fand sie valide und zuverlässig (Haddad 2017). Der Coach benutzt sie in dieser Version nicht, weil der Nutzer die Anstrengung eintragen muss. Apple schreibt für manche Workouts eine geschätzte Anstrengung. Das Projekt hat keine begutachtete Studie zu dieser Schätzung gefunden.
 
