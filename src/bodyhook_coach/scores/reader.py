@@ -5,7 +5,17 @@ from datetime import UTC, date, datetime, timedelta
 
 from ..store import Store
 from .day import day_bounds
+from .recovery import (
+    BASELINE_NIGHTS,
+    WEEK_NIGHTS,
+    HeartbeatSeries,
+    NightData,
+    Reading,
+    RecoveryResult,
+    recovery,
+)
 from .sleep import SleepDay, SleepSample, Source, sleep_days
+from .sleep_score import DEFAULT_TARGET_HOURS, REGULARITY_NIGHTS, SleepScore, sleep_score
 
 # A day in a zone other than the default starts up to 26 hours away from the default day. The
 # pure functions decide the day exactly, so the reader loads more than needed.
@@ -13,6 +23,12 @@ MARGIN = timedelta(hours=26)
 # No sleep sample is longer than this. It gives the query a lower bound on `start`, so that the
 # index does not read each earlier sample of the type.
 MAX_SAMPLE_LENGTH = timedelta(hours=48)
+# The same for the types of the recovery. Heart rate samples and heartbeat series are short. A
+# smaller floor keeps the query for each night from reading a day of heart rate before it.
+MAX_VITAL_SAMPLE_LENGTH = timedelta(hours=24)
+# The query uses `end > start`. A sample of length 0 at the start of the sleep would not pass, so
+# the query starts one millisecond earlier. The calculation drops what starts before the sleep.
+QUERY_SLACK = timedelta(milliseconds=1)
 
 
 def parse_time(text: str) -> datetime:
@@ -57,3 +73,68 @@ def read_sleep_days(store: Store, first_day: date, last_day: date, default_time_
     return sleep_days(
         samples, first_day, last_day, default_time_zone, window_start(first_day, default_time_zone)
     )
+
+
+def parse_series(raw: str) -> HeartbeatSeries | None:
+    data = json.loads(raw)
+    if "beats" not in data:
+        return None
+    return HeartbeatSeries(parse_time(data["start"]), tuple(data["beats"]), tuple(data.get("gaps", ())))
+
+
+def parse_reading(raw: str) -> Reading | None:
+    data = json.loads(raw)
+    if "value" not in data:
+        return None
+    return Reading(parse_time(data["start"]), parse_time(data["end"]), data["value"])
+
+
+def _load(store: Store, sample_type: str, start: datetime, end: datetime, parse, floor: timedelta) -> list:
+    start = start - QUERY_SLACK
+    rows = store.samples_overlapping(
+        sample_type, format_time(start), format_time(end), format_time(start - floor)
+    )
+    return [s for s in map(parse, rows) if s is not None]
+
+
+def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryResult:
+    """The recovery of `day`. One query for the sleep, two for each night with a main sleep (heart
+    rate and heartbeat series, only the span of that sleep), and one each for the respiratory rate
+    and the wrist temperature over all nights. A day costs at most 1 + 2 * 35 + 2 = 73 queries.
+    """
+    first = day - timedelta(days=WEEK_NIGHTS + BASELINE_NIGHTS - 1)
+    sleeps = {
+        d.day: d.main_sleep for d in read_sleep_days(store, first, day, default_time_zone) if d.main_sleep
+    }
+    if not sleeps:
+        return recovery(day, {})
+    # Both types are small: a few values for each night, so one query covers all nights.
+    span_start = min(s.start for s in sleeps.values())
+    span_end = max(s.end for s in sleeps.values())
+    respiratory = _load(store, "respiratory_rate", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH)
+    temperature = _load(
+        store, "sleeping_wrist_temperature", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH
+    )
+    nights = {}
+    for d, sleep in sleeps.items():
+        nights[d] = NightData(
+            start=sleep.start,
+            end=sleep.end,
+            series=_load(
+                store, "heartbeat_series", sleep.start, sleep.end, parse_series, MAX_VITAL_SAMPLE_LENGTH
+            ),
+            heart_rates=_load(
+                store, "heart_rate", sleep.start, sleep.end, parse_reading, MAX_VITAL_SAMPLE_LENGTH
+            ),
+            respiratory_rates=[r for r in respiratory if r.start < sleep.end and r.end >= sleep.start],
+            wrist_temperatures=[r for r in temperature if r.start < sleep.end and r.end >= sleep.start],
+        )
+    return recovery(day, nights)
+
+
+def read_sleep_score(
+    store: Store, day: date, default_time_zone: str, target_hours: float = DEFAULT_TARGET_HOURS
+) -> SleepScore:
+    """The sleep score of `day`. One query: the sleep samples of the last 7 nights."""
+    first = day - timedelta(days=REGULARITY_NIGHTS - 1)
+    return sleep_score(read_sleep_days(store, first, day, default_time_zone), day, target_hours)

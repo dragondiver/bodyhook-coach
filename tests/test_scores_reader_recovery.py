@@ -1,0 +1,213 @@
+"""Recovery and sleep score from a real store. The data is invented."""
+
+import json
+import math
+import uuid
+from datetime import UTC, date, datetime, time, timedelta
+
+import pytest
+
+from bodyhook_coach.ingest import Plan, Usable
+from bodyhook_coach.scores.reader import format_time, read_recovery, read_sleep_score
+from bodyhook_coach.store import Store
+
+BERLIN = "Europe/Berlin"
+DAY = date(2030, 3, 15)  # winter time in Berlin until 31 March
+SOURCE = {"name": "Example", "bundle_id": "com.example.watch", "product_type": "Watch0,0"}
+PATTERN = [1] * 6 + [-1] * 6 + [0] * 16
+
+
+def usable(sample_type: str, start: datetime, end: datetime, **fields) -> Usable:
+    sample = {
+        "id": str(uuid.uuid4()),
+        "type": sample_type,
+        "start": format_time(start),
+        "end": format_time(end),
+        "source": SOURCE,
+    } | fields
+    return Usable(sample["id"], sample_type, sample["start"], sample["end"], json.dumps(sample))
+
+
+def at(day: date, hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(day, time(hour, minute), tzinfo=UTC)
+
+
+def night_samples(day: date, ln_rmssd: float, heart_rate: float, extra_hr: int = 0) -> list[Usable]:
+    """A night that ends on `day` (22:00 to 05:00 UTC), two series, 30 heart rates, a sample by day."""
+    start, end = at(day - timedelta(days=1), 22), at(day, 5)
+    x = math.exp(ln_rmssd)
+    beats, t = [0.0], 0.0
+    for interval in [800.0, 800.0 + x] * 20:
+        t += interval / 1000.0
+        beats.append(t)
+    samples = [usable("sleep", start, end, stage="asleep_core", time_zone=BERLIN)]
+    for hours in (1, 3):
+        s = start + timedelta(hours=hours)
+        samples.append(usable("heartbeat_series", s, s + timedelta(seconds=60), beats=beats, gaps=[]))
+    for i in range(30):
+        s = start + timedelta(minutes=10 * i + 5)
+        samples.append(usable("heart_rate", s, s, value=heart_rate, unit="count/min"))
+    # Heart rate by day: it must not reach the night.
+    noon = at(day, 12)
+    samples.append(usable("heart_rate", noon, noon, value=150.0, unit="count/min"))
+    return samples
+
+
+def fill(store: Store, day: date, hrv_week: float = 4.65, hr_week: float = 58.5) -> None:
+    """The nights of 35 days up to `day`: baseline HRV 4.6 +- 0.3 (SD 0.2), heart rate 60 +- 3 (SD 2)."""
+    plan: list[Usable] = []
+    for n in range(35):
+        d = day - timedelta(days=n)
+        if n < 7:
+            hrv, hr = hrv_week, hr_week
+        else:
+            hrv, hr = 4.6 + 0.3 * PATTERN[n - 7], 60.0 + 3.0 * PATTERN[n - 7]
+        plan += night_samples(d, hrv, hr)
+    store.save(Plan(usable=plan))
+
+
+class Spy:
+    """Wraps `samples_overlapping` and records each call."""
+
+    def __init__(self, store: Store):
+        self.calls: list[tuple] = []
+        self._original = store.samples_overlapping
+        store.samples_overlapping = self  # type: ignore[method-assign]
+
+    def __call__(self, *args):
+        self.calls.append(args)
+        return self._original(*args)
+
+    def of(self, sample_type: str) -> list[tuple]:
+        return [c for c in self.calls if c[0] == sample_type]
+
+
+def test_recovery_from_the_store(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    result = read_recovery(store, DAY, BERLIN)
+    # HRV z = (4.65 - 4.6) / 0.2 = 0.25. Heart rate z = (58.5 - 60) / 2 = -0.75, sign changed.
+    assert result.number == pytest.approx(75.0)
+    assert result.hrv.nights_7 == 7 and result.hrv.baseline_nights == 28
+    assert result.heart_rate.mean_7 == pytest.approx(58.5)  # the 150 by day is not in it
+    assert result.hrv.night_value == pytest.approx(4.65)
+
+
+def test_a_day_costs_73_queries_and_heart_rate_is_read_only_inside_the_sleeps(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    spy = Spy(store)
+    read_recovery(store, DAY, BERLIN)
+    assert len(spy.calls) == 1 + 2 * 35 + 2
+    assert len(spy.of("sleep")) == 1 and len(spy.of("respiratory_rate")) == 1
+    assert len(spy.of("sleeping_wrist_temperature")) == 1
+    assert len(spy.of("heart_rate")) == len(spy.of("heartbeat_series")) == 35
+    # A heart rate query spans one sleep (7 hours) and nothing more.
+    for _, start, end, floor in spy.of("heart_rate"):
+        span = datetime.fromisoformat(end) - datetime.fromisoformat(start)
+        assert span <= timedelta(hours=7, milliseconds=1)
+        assert datetime.fromisoformat(start) - datetime.fromisoformat(floor) == timedelta(hours=24)
+
+
+def test_a_heart_rate_at_the_first_moment_of_the_sleep_counts(settings):
+    store = Store(settings.db_path)
+    start = at(DAY - timedelta(days=1), 22)
+    samples = [usable("sleep", start, at(DAY, 5), stage="asleep_core", time_zone=BERLIN)]
+    for i in range(29):  # 29 inside, the 30th is a sample of length 0 at the first moment of the sleep
+        s = start + timedelta(minutes=10 * i + 5)
+        samples.append(usable("heart_rate", s, s, value=60.0, unit="count/min"))
+    samples.append(usable("heart_rate", start, start, value=60.0, unit="count/min"))
+    store.save(Plan(usable=samples))
+    assert read_recovery(store, DAY, BERLIN).heart_rate.night_value == 60.0
+
+
+def test_hints_from_the_store(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    plan = []
+    for n in range(35):
+        d = DAY - timedelta(days=n)
+        deviation = PATTERN[n - 7] if n >= 7 else 0
+        # Baseline respiratory rate 15 +- 0.75 (SD 0.5); the night of the day is 16.1.
+        value = 16.1 if n == 0 else 15.0 + 0.75 * deviation
+        plan.append(
+            usable("respiratory_rate", at(d - timedelta(days=1), 23), at(d, 3), value=value, unit="count/min")
+        )
+        # Wrist temperature as one sample over the whole night, and it starts before the sleep.
+        plan.append(
+            usable(
+                "sleeping_wrist_temperature",
+                at(d - timedelta(days=1), 21, 30),
+                at(d, 5, 30),
+                value=36.0,
+                unit="degC",
+            )
+        )
+    store.save(Plan(usable=plan))
+    result = read_recovery(store, DAY, BERLIN)
+    assert [(h.kind, h.direction) for h in result.hints] == [("respiratory_rate", "above")]
+    assert result.number == pytest.approx(75.0)  # a hint does not change the number
+
+
+def test_no_sleep_on_the_day(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY - timedelta(days=1))  # the nights end on the day before
+    assert read_recovery(store, DAY, BERLIN).reason == "no_sleep"
+    empty = Store(settings.db_path.with_name("other.sqlite3"))
+    spy = Spy(empty)
+    assert read_recovery(empty, DAY, BERLIN).reason == "no_sleep"
+    assert len(spy.calls) == 1  # only the sleep query
+
+
+def sleep_night(day: date, onset_utc_hour: int = 22) -> list[Usable]:
+    """A night that ends on `day`: 3.5 h core, 30 min awake, 3.5 h REM, from `onset_utc_hour` the evening before."""
+    start = at(day - timedelta(days=1), onset_utc_hour)
+    return [
+        usable("sleep", start, start + timedelta(hours=3, minutes=30), stage="asleep_core", time_zone=BERLIN),
+        usable(
+            "sleep",
+            start + timedelta(hours=3, minutes=30),
+            start + timedelta(hours=4),
+            stage="awake",
+            time_zone=BERLIN,
+        ),
+        usable(
+            "sleep",
+            start + timedelta(hours=4),
+            start + timedelta(hours=7, minutes=30),
+            stage="asleep_rem",
+            time_zone=BERLIN,
+        ),
+    ]
+
+
+def test_sleep_score_from_the_store(settings):
+    store = Store(settings.db_path)
+    plan = []
+    for n in range(7):
+        plan += sleep_night(DAY - timedelta(days=n))
+    store.save(Plan(usable=plan))
+    spy = Spy(store)
+    # 7 hours asleep, 30 minutes awake: efficiency 7 / 7.5 = 0.933, part 100. Same onset every night: part 100.
+    assert read_sleep_score(store, DAY, BERLIN).number == pytest.approx(100.0)
+    # A target of 8 hours: duration part 87.5. 0.5 * 87.5 + 0.3 * 100 + 0.2 * 100 = 93.75.
+    assert read_sleep_score(store, DAY, BERLIN, target_hours=8.0).number == pytest.approx(93.75)
+    assert len(spy.calls) == 2  # one query for each call
+
+
+def test_sleep_score_without_awake_samples_from_the_store(settings):
+    store = Store(settings.db_path)
+    start = at(DAY - timedelta(days=1), 22)
+    store.save(
+        Plan(
+            usable=[
+                usable(
+                    "sleep", start, start + timedelta(hours=8), stage="asleep_unspecified", time_zone=BERLIN
+                )
+            ]
+        )
+    )
+    score = read_sleep_score(store, DAY, BERLIN)
+    assert score.number is None
+    assert score.reasons == ("no_awake_samples", "no_regularity", "no_stages")
+    assert score.duration_part == 100.0
