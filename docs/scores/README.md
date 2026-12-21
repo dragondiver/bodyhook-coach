@@ -57,7 +57,7 @@ Mark: Convention.
 
 ### Baseline
 
-The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14 nights with a value. The [recovery document](recovery.md) gives the sources.
+This rule is decided. The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14 nights with a value. The two periods do not overlap, so the coach needs 21 nights before it gives the first recovery number. The [recovery document](recovery.md) gives the sources.
 
 ### Profile
 

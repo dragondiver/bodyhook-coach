@@ -57,7 +57,7 @@ Vermerk: Konvention.
 
 ### Baseline
 
-Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
+Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die beiden Zeiträume überschneiden sich nicht, der Coach braucht also 21 Nächte bis zur ersten Recovery-Zahl. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
 
 ### Profil
 
