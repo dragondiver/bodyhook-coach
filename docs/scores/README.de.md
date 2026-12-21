@@ -65,7 +65,7 @@ Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 
 
 ### Profil
 
-Diese Regel ist vorgeschlagen. Das Profil ist eine lokale Datei des Nutzers. Es ist geplant und nicht gebaut. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
+Diese Regel ist vorgeschlagen. Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
 
 Vermerk: Konvention.
 

@@ -21,6 +21,7 @@ Strain is the training load of a day. The coach calculates it from the heart rat
 1. If the profile contains a maximum heart rate, the coach uses it.
 2. If not, the coach calculates 208 − 0.7 × age (Tanaka 2001). The result says that the value is an estimate.
 3. The coach does not increase the value from the heart rate in workouts.
+4. Proposed: The age is the year of the day minus the year of birth. The data has no date of birth. If the year of birth is later than the year of the day, there is no estimate.
 
 Mark: Source for the formula. A formula with age gives a value for the mean person. In a study with 3,320 persons, the standard error of a formula of this type was 10.8 beats per minute (Nes 2013). A measured value in the profile is better.
 
@@ -31,6 +32,8 @@ A wrong sample can show a heart rate that the user did not have. The project fou
 The coach uses the mean sleeping heart rate of the baseline (see [recovery](recovery.md)). If there is no baseline, it uses a value from the profile.
 
 Mark: Convention. The formula of Banister uses the resting heart rate. The papers that print the formula do not say how to measure it during daily life. The coach calculates the sleeping heart rate from the heart rate samples, so the value does not change when the user changes the device. The sleeping heart rate is not the same as the resting heart rate of a person who is awake. The difference is the same on each day, so the comparison of days stays correct.
+
+Proposed: The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples, as in the recovery.
 
 ### 3. Training impulse of one workout
 
@@ -45,7 +48,11 @@ Mark: Source. Three papers print this formula for men and give Banister as its o
 
 The coach uses the sex from the profile to select the formula.
 
+Proposed: If the profile has no sex, there is no result and the reason code is `no_sex`. The coach does not assume a sex.
+
 For women, the coach uses 0.86 × e^(1.67 × fraction) as the last two factors. One paper prints the formula for men and for women and gives a book chapter of Banister from 1991 as its origin (Legall 2024). The project did not read the book chapter.
+
+Proposed: A heart rate value counts if it is from the start (included) to the end (excluded) of the workout. A sample with `points` gives one value for each point, at the start of the sample plus the offset. A sample without `points` gives its average at its start. The coach uses the samples of all sources and sorts the values by time. The last value of a workout lasts until the end of the workout, with a maximum of 5 minutes. If the resting heart rate is not lower than the maximum heart rate, the fraction is not defined. Then there is no result and the reason code is `heart_rate_range_invalid`.
 
 ### 4. Strain of the day
 
@@ -53,9 +60,13 @@ Strain of the day = sum of the TRIMP of all workouts that start on the day.
 
 Mark: Convention. The coach does not count activity that is not in a workout. The papers that print the formula of Banister use it for single training sessions (Ulmer 2019, Desgorces 2020, Crawford 2018). The project found no study that uses it for a full day. A user who wants a walk in the strain must record the walk as a workout.
 
+Proposed: A day without a workout has strain 0 and number 0, and the coach needs no value from the profile for it. A day with workouts but without any heart rate has no strain value, because 0 would say that the user did not train.
+
 ### 5. Rating
 
 The coach compares the strain of the day with the days of the last 28 days. It also compares the sum of the last 7 days with the mean week of the last 28 days. These two comparisons only describe the load.
+
+Proposed: The last 28 days are the day and the 27 days before it. The last 7 days are the day and the 6 days before it. The mean week is the sum of the 28 days divided by 4. A day without a workout counts as 0. A day without a result is not in the numbers, and the result says how many days are missing. The coach gives these values and no label. Each of the 28 days uses its own baseline for the resting heart rate.
 
 The coach does not use the ratio of the two values to predict an injury. A critical paper found no evidence that supports this use (Impellizzeri 2020).
 
@@ -82,12 +93,16 @@ Mark: Convention. The number is absolute: the same strain gives the same number 
 | No maximum heart rate and no year of birth in the profile | No result | `no_max_heart_rate` |
 | No baseline and no resting heart rate in the profile | No result | `no_resting_heart_rate` |
 | Day without a workout | Strain is 0 | none |
+| Proposed: No sex in the profile | No result | `no_sex` |
+| Proposed: Resting heart rate not lower than the maximum heart rate | No result | `heart_rate_range_invalid` |
+
+Proposed: If more than one reason applies, the result lists all of them.
 
 The coach can calculate strain from the first workout with heart rate, if a resting heart rate is available: from a baseline or from the profile.
 
 ## Limits
 
-- A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020). The result for a strength workout has a hint.
+- A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020). The result for a strength workout has a hint. Proposed: The activities `traditional_strength_training` and `functional_strength_training` have the hint. The code of the hint is `strength_workout_heart_rate`.
 - A source that writes one heart rate sample every 2 minutes gives a less accurate TRIMP than a source that writes a sample every 5 seconds.
 - A different method uses the effort that the athlete gives for a session, multiplied by the minutes (Foster 2001, as reported in Haddad 2017). A review of 36 studies found it valid and reliable (Haddad 2017). The coach does not use it in this version, because the user must enter the effort. Apple writes an estimated effort for some workouts. The project found no peer-reviewed study of this estimate.
 

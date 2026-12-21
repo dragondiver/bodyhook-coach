@@ -249,3 +249,65 @@ def test_a_bad_row_is_skipped_and_counted(settings):
     assert result.skipped_samples == 5  # "fast", infinity, "x", a null value and the broken time
     assert result.number == pytest.approx(75.0)  # the rest is read: one bad row does not stop the range
     assert result.heart_rate.night_count == 30
+
+
+def insert_raw(store: Store, sample_type: str, start: datetime, end: datetime, document: str) -> None:
+    """A row as it can be in the store although the receiver checked the batch: not usable."""
+    store._db.execute(
+        'INSERT INTO samples (id, type, start, "end", sample, received_at) VALUES (?, ?, ?, ?, ?, ?)',
+        (str(uuid.uuid4()), sample_type, format_time(start), format_time(end), document, "x"),
+    )
+
+
+def bad_sleep_rows(store: Store, day: date) -> None:
+    """Three rows of the type `sleep` that overlap the night of `day`: no start, not JSON, a naive time."""
+    start, end = at(day - timedelta(days=1), 23), at(day, 1)
+    insert_raw(
+        store,
+        "sleep",
+        start,
+        end,
+        json.dumps({"type": "sleep", "stage": "awake", "end": "2030-03-15T01:00:00.000Z"}),
+    )
+    insert_raw(store, "sleep", start, end, "{not json")
+    naive = {"type": "sleep", "stage": "awake", "start": "2030-03-14T23:00:00", "end": "2030-03-15T01:00:00"}
+    insert_raw(store, "sleep", start, end, json.dumps(naive))
+
+
+def test_a_bad_sleep_row_is_skipped_and_counted_in_the_sleep_score(settings):
+    store = Store(settings.db_path)
+    plan = []
+    for n in range(7):
+        plan += sleep_night(DAY - timedelta(days=n))
+    store.save(Plan(usable=plan))
+    bad_sleep_rows(store, DAY)
+    score = read_sleep_score(store, DAY, BERLIN)
+    assert score.skipped_samples == 3
+    assert score.number == pytest.approx(100.0)  # the range is read, the bad rows do not stop it
+    assert read_sleep_score(Store(settings.db_path), DAY - timedelta(days=30), BERLIN).skipped_samples == 0
+
+
+def test_a_bad_sleep_row_is_skipped_and_counted_in_the_recovery(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    bad_sleep_rows(store, DAY)
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.skipped_samples == 3
+    assert result.number == pytest.approx(75.0)
+
+
+def test_a_heartbeat_series_with_a_naive_start_is_skipped_and_counted(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    start = at(DAY - timedelta(days=1), 23)
+    naive = {"type": "heartbeat_series", "start": "2030-03-14T23:00:00", "beats": [0.0, 1.0], "gaps": []}
+    insert_raw(store, "heartbeat_series", start, start + timedelta(minutes=1), json.dumps(naive))
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.skipped_samples == 1
+    assert result.hrv.night_count == 2  # the two real series of the night; the naive one is not one of them
+
+
+def test_a_sleep_row_that_is_not_an_object_is_skipped(settings):
+    store = Store(settings.db_path)
+    insert_raw(store, "sleep", at(DAY - timedelta(days=1), 23), at(DAY, 1), "[1, 2]")
+    assert read_sleep_score(store, DAY, BERLIN).skipped_samples == 1

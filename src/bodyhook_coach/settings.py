@@ -44,6 +44,9 @@ class Settings:
     start_worker: bool = True  # tests start it later
     max_tries: int = 5  # tries of one batch before the queue stops
     retry_delay_s: float = 5.0  # wait between two tries
+    # The local file with the profile of the user (src/bodyhook_coach/profile.py). Git ignores it.
+    # Nothing in the receiver reads it yet; the scores will.
+    profile_path: Path = Path("profile.local.toml")
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -62,4 +65,5 @@ class Settings:
             db_path=Path(env.get("BODYHOOK_DB", "bodyhook.sqlite3")),
             max_body_bytes=int(megabytes) * 1024 * 1024,
             max_pending_bytes=int(pending) * 1024 * 1024,
+            profile_path=Path(env.get("BODYHOOK_PROFILE", "profile.local.toml")),
         )

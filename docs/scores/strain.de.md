@@ -21,6 +21,7 @@ Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfr
 1. Steht im Profil ein Maximalpuls, benutzt der Coach ihn.
 2. Sonst berechnet der Coach 208 − 0,7 × Alter (Tanaka 2001). Das Ergebnis sagt, dass der Wert geschätzt ist.
 3. Der Coach erhöht den Wert nicht aus der Herzfrequenz in Workouts.
+4. Vorgeschlagen: Das Alter ist das Jahr des Tages minus das Geburtsjahr. Die Daten enthalten kein Geburtsdatum. Liegt das Geburtsjahr nach dem Jahr des Tages, gibt es keine Schätzung.
 
 Vermerk: Quelle für die Formel. Eine Formel mit dem Alter liefert einen Wert für die mittlere Person. In einer Studie mit 3.320 Personen war der Standardfehler einer Formel dieser Art 10,8 Schläge pro Minute (Nes 2013). Ein gemessener Wert im Profil ist besser.
 
@@ -31,6 +32,8 @@ Ein falsches Sample kann eine Herzfrequenz zeigen, die der Nutzer nicht hatte. D
 Der Coach benutzt den mittleren Schlafpuls der Baseline (siehe [Recovery](recovery.de.md)). Gibt es keine Baseline, benutzt er einen Wert aus dem Profil.
 
 Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten, die die Formel drucken, sagen nicht, wie er im Alltag zu messen ist. Der Coach berechnet den Schlafpuls aus den Herzfrequenz-Samples, der Wert ändert sich deshalb nicht, wenn der Nutzer das Gerät wechselt. Der Schlafpuls ist nicht derselbe Wert wie der Ruhepuls einer wachen Person. Der Unterschied ist an jedem Tag gleich, der Vergleich von Tagen bleibt deshalb richtig.
+
+Vorgeschlagen: Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples, wie bei Recovery.
 
 ### 3. Trainingsimpuls eines Workouts
 
@@ -45,7 +48,11 @@ Vermerk: Quelle. Drei Arbeiten drucken diese Formel für Männer und nennen Bani
 
 Der Coach wählt die Formel nach dem Geschlecht aus dem Profil.
 
+Vorgeschlagen: Hat das Profil kein Geschlecht, gibt es kein Ergebnis, und der Grund-Code ist `no_sex`. Der Coach nimmt kein Geschlecht an.
+
 Für Frauen benutzt der Coach 0,86 × e^(1,67 × Anteil) als die letzten beiden Faktoren. Eine Arbeit druckt die Formel für Männer und für Frauen und nennt ein Buchkapitel von Banister aus dem Jahr 1991 als Ursprung (Legall 2024). Das Projekt hat das Buchkapitel nicht gelesen.
+
+Vorgeschlagen: Ein Herzfrequenzwert zählt, wenn er ab dem Beginn (eingeschlossen) bis zum Ende (ausgeschlossen) des Workouts liegt. Ein Sample mit `points` liefert einen Wert für jeden Punkt, zum Beginn des Samples plus dem Offset. Ein Sample ohne `points` liefert seinen Mittelwert zu seinem Beginn. Der Coach benutzt die Samples aller Quellen und sortiert die Werte nach der Zeit. Der letzte Wert eines Workouts dauert bis zum Ende des Workouts, höchstens 5 Minuten. Ist der Ruhepuls nicht kleiner als der Maximalpuls, ist der Anteil nicht definiert. Dann gibt es kein Ergebnis, und der Grund-Code ist `heart_rate_range_invalid`.
 
 ### 4. Strain des Tages
 
@@ -53,9 +60,13 @@ Strain des Tages = Summe der TRIMP aller Workouts, die an dem Tag beginnen.
 
 Vermerk: Konvention. Der Coach zählt keine Aktivität, die nicht in einem Workout liegt. Die Arbeiten, die die Formel von Banister drucken, wenden sie auf einzelne Trainingseinheiten an (Ulmer 2019, Desgorces 2020, Crawford 2018). Das Projekt hat keine Studie gefunden, die sie auf einen ganzen Tag anwendet. Ein Nutzer, der einen Spaziergang im Strain haben will, muss ihn als Workout aufzeichnen.
 
+Vorgeschlagen: Ein Tag ohne Workout hat Strain 0 und Zahl 0, und der Coach braucht dafür keinen Wert aus dem Profil. Ein Tag mit Workouts, aber ganz ohne Herzfrequenz, hat keinen Strain-Wert, weil 0 sagen würde, dass der Nutzer nicht trainiert hat.
+
 ### 5. Einordnung
 
 Der Coach vergleicht den Strain des Tages mit den Tagen der letzten 28 Tage. Er vergleicht auch die Summe der letzten 7 Tage mit der mittleren Woche der letzten 28 Tage. Diese beiden Vergleiche beschreiben die Last nur.
+
+Vorgeschlagen: Die letzten 28 Tage sind der Tag und die 27 Tage davor. Die letzten 7 Tage sind der Tag und die 6 Tage davor. Die mittlere Woche ist die Summe der 28 Tage geteilt durch 4. Ein Tag ohne Workout zählt als 0. Ein Tag ohne Ergebnis ist nicht in den Zahlen, und das Ergebnis sagt, wie viele Tage fehlen. Der Coach gibt diese Werte und kein Etikett. Jeder der 28 Tage benutzt seine eigene Baseline für den Ruhepuls.
 
 Der Coach benutzt das Verhältnis der beiden Werte nicht, um eine Verletzung vorherzusagen. Eine kritische Arbeit fand keinen Beleg, der diese Verwendung stützt (Impellizzeri 2020).
 
@@ -82,12 +93,16 @@ Vermerk: Konvention. Die Zahl ist absolut: Derselbe Strain gibt für jeden Tag u
 | Kein Maximalpuls und kein Geburtsjahr im Profil | Kein Ergebnis | `no_max_heart_rate` |
 | Keine Baseline und kein Ruhepuls im Profil | Kein Ergebnis | `no_resting_heart_rate` |
 | Tag ohne Workout | Strain ist 0 | keiner |
+| Vorgeschlagen: Kein Geschlecht im Profil | Kein Ergebnis | `no_sex` |
+| Vorgeschlagen: Ruhepuls nicht kleiner als Maximalpuls | Kein Ergebnis | `heart_rate_range_invalid` |
+
+Vorgeschlagen: Treffen mehrere Gründe zu, nennt das Ergebnis alle.
 
 Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein Ruhepuls da ist: aus einer Baseline oder aus dem Profil.
 
 ## Grenzen
 
-- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis.
+- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis. Vorgeschlagen: Die Aktivitäten `traditional_strength_training` und `functional_strength_training` haben den Hinweis. Der Code des Hinweises ist `strength_workout_heart_rate`.
 - Eine Quelle, die alle 2 Minuten ein Herzfrequenz-Sample schreibt, liefert einen weniger genauen TRIMP als eine Quelle, die alle 5 Sekunden ein Sample schreibt.
 - Eine andere Methode benutzt die Anstrengung, die der Sportler für eine Einheit angibt, mal die Minuten (Foster 2001, nach Haddad 2017). Ein Review von 36 Studien fand sie valide und zuverlässig (Haddad 2017). Der Coach benutzt sie in dieser Version nicht, weil der Nutzer die Anstrengung eintragen muss. Apple schreibt für manche Workouts eine geschätzte Anstrengung. Das Projekt hat keine begutachtete Studie zu dieser Schätzung gefunden.
 
