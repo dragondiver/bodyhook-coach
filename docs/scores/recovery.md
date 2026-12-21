@@ -50,9 +50,9 @@ Mark: Convention.
 
 ### 4. Mean of 7 nights
 
-The coach uses the mean of the night values of the last 7 nights. It needs a minimum of 3 nights with a value.
+The coach uses the mean of the night values of the last 7 nights. It needs a minimum of 5 nights with a value.
 
-Mark: Source. The mean of a week was related to running performance (r = −0.76), the value of one day was not (r = −0.17), in 10 runners who had improved (Plews 2013). Three values for each week were sufficient in trained triathletes. For recreational runners, the same paper estimates approximately 5 values, because their values change more from day to day (Plews 2014). Thus the minimum of 3 nights has a source only for trained athletes.
+Mark: Source. The mean of a week was related to running performance (r = −0.76), the value of one day was not (r = −0.17), in 10 runners who had improved (Plews 2013). Three values for each week were sufficient in trained triathletes. For recreational runners, the same paper estimates approximately 5 values, because their values change more from day to day (Plews 2014). The coach uses the higher value, because most users are not trained athletes.
 
 ### 5. Normal range
 
@@ -84,7 +84,7 @@ Mark: studies support a change from the personal baseline as a sign of illness (
 | Condition | Result | Reason code (proposed) |
 |---|---|---|
 | Less than 14 nights in the baseline | Measurements only, no rating, no number | `no_baseline` |
-| Less than 3 nights with a value in the last 7 nights | No rating, no number | `too_few_nights` |
+| Less than 5 nights with a value in the last 7 nights | No rating, no number | `too_few_nights` |
 | No heartbeat series, heart rate is available | Number from the sleeping heart rate only | `no_heartbeat_series` |
 | No main sleep on the day | No result for the day | `no_sleep` |
 

@@ -50,9 +50,9 @@ Vermerk: Konvention.
 
 ### 4. Mittel über 7 Nächte
 
-Der Coach benutzt das Mittel der Nachtwerte der letzten 7 Nächte. Er braucht mindestens 3 Nächte mit einem Wert.
+Der Coach benutzt das Mittel der Nachtwerte der letzten 7 Nächte. Er braucht mindestens 5 Nächte mit einem Wert.
 
-Vermerk: Quelle. Das Mittel einer Woche hing mit der Laufleistung zusammen (r = −0,76), der Wert eines Tages nicht (r = −0,17), bei 10 Läufern, die sich verbessert hatten (Plews 2013). Drei Werte pro Woche reichten bei trainierten Triathleten. Für Freizeitläufer schätzt dieselbe Arbeit etwa 5 Werte, weil ihre Werte von Tag zu Tag stärker schwanken (Plews 2014). Das Minimum von 3 Nächten hat deshalb nur für trainierte Sportler eine Quelle.
+Vermerk: Quelle. Das Mittel einer Woche hing mit der Laufleistung zusammen (r = −0,76), der Wert eines Tages nicht (r = −0,17), bei 10 Läufern, die sich verbessert hatten (Plews 2013). Drei Werte pro Woche reichten bei trainierten Triathleten. Für Freizeitläufer schätzt dieselbe Arbeit etwa 5 Werte, weil ihre Werte von Tag zu Tag stärker schwanken (Plews 2014). Der Coach benutzt den höheren Wert, weil die meisten Nutzer keine trainierten Sportler sind.
 
 ### 5. Normalbereich
 
@@ -84,7 +84,7 @@ Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen e
 | Bedingung | Ergebnis | Grund-Code (vorgeschlagen) |
 |---|---|---|
 | Weniger als 14 Nächte in der Baseline | Nur Messwerte, keine Einordnung, keine Zahl | `no_baseline` |
-| Weniger als 3 Nächte mit einem Wert in den letzten 7 Nächten | Keine Einordnung, keine Zahl | `too_few_nights` |
+| Weniger als 5 Nächte mit einem Wert in den letzten 7 Nächten | Keine Einordnung, keine Zahl | `too_few_nights` |
 | Keine Herzschlagserie, Herzfrequenz ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
 | Kein Hauptschlaf an dem Tag | Kein Ergebnis für den Tag | `no_sleep` |
 
