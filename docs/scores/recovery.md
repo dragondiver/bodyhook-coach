@@ -2,7 +2,7 @@
 
 [Deutsch](recovery.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, and 50 is the normal value of the user (step 7). All other steps are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, 50 is the normal value of the user, and one standard deviation of the baseline is 50 points (step 7). All other steps are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Recovery compares two measurements from the main sleep with the baseline of the user: heart rate variability and sleeping heart rate. It does not compare the user with other persons.
 
@@ -69,9 +69,9 @@ The coach gives one rating for RMSSD and one for the sleeping heart rate: below,
 1. For each of the two measurements: z = (mean of 7 nights − mean of the baseline) / standard deviation of the baseline.
 2. For the sleeping heart rate, the coach changes the sign of z. A lower sleeping heart rate gives a higher number.
 3. The coach calculates the mean of the two z values. If one measurement is missing, it uses the other measurement and adds a reason code.
-4. Number = 50 + 25 × z, with a minimum of 0 and a maximum of 100.
+4. Number = 50 + 50 × z, with a minimum of 0 and a maximum of 100.
 
-Mark: Convention. 50 is the normal value of the user. For one measurement, the normal range is from 37.5 to 62.5. The number can be different from the two ratings, because it uses the mean of the two z values. The mean of 7 nights changes less than the value of one night, so the number is seldom far from 50. The two measurements have equal weight because no study gives a weight.
+Mark: Convention. 50 is the normal value of the user. One standard deviation of the baseline is 50 points, so the normal range of one measurement is from 25 to 75. The mean of 7 nights changes less than the value of one night. With fewer points for each standard deviation, the number stays near 50 in almost every week. The number can be different from the two ratings, because it uses the mean of the two z values. The two measurements have equal weight because no study gives a weight.
 
 ### 8. Hints
 

@@ -2,7 +2,7 @@
 
 [English](recovery.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und 50 ist der Normalwert des Nutzers (Schritt 7). Alle anderen Schritte sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, 50 ist der Normalwert des Nutzers, und eine Standardabweichung der Baseline sind 50 Punkte (Schritt 7). Alle anderen Schritte sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Recovery vergleicht zwei Messwerte aus dem Hauptschlaf mit der Baseline des Nutzers: die Herzfrequenzvariabilität und den Schlafpuls. Recovery vergleicht den Nutzer nicht mit anderen Personen.
 
@@ -69,9 +69,9 @@ Der Coach gibt eine Einordnung für RMSSD und eine für den Schlafpuls: unter, i
 1. Für jeden der beiden Messwerte: z = (Mittel über 7 Nächte − Mittel der Baseline) / Standardabweichung der Baseline.
 2. Beim Schlafpuls dreht der Coach das Vorzeichen von z um. Ein niedrigerer Schlafpuls gibt eine höhere Zahl.
 3. Der Coach berechnet das Mittel der beiden z-Werte. Fehlt ein Messwert, benutzt er den anderen und fügt einen Grund-Code hinzu.
-4. Zahl = 50 + 25 × z, mindestens 0 und höchstens 100.
+4. Zahl = 50 + 50 × z, mindestens 0 und höchstens 100.
 
-Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Für einen einzelnen Messwert reicht der Normalbereich von 37,5 bis 62,5. Die Zahl kann von den beiden Einordnungen abweichen, weil sie das Mittel der beiden z-Werte benutzt. Das Mittel über 7 Nächte schwankt weniger als der Wert einer Nacht, die Zahl liegt deshalb selten weit von 50. Die beiden Messwerte haben gleiches Gewicht, weil keine Studie ein Gewicht nennt.
+Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Eine Standardabweichung der Baseline sind 50 Punkte, der Normalbereich eines Messwerts reicht also von 25 bis 75. Das Mittel über 7 Nächte schwankt weniger als der Wert einer Nacht. Mit weniger Punkten pro Standardabweichung bleibt die Zahl in fast jeder Woche nahe bei 50. Die Zahl kann von den beiden Einordnungen abweichen, weil sie das Mittel der beiden z-Werte benutzt. Die beiden Messwerte haben gleiches Gewicht, weil keine Studie ein Gewicht nennt.
 
 ### 8. Hinweise
 
