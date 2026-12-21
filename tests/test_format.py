@@ -162,6 +162,7 @@ def test_required_status_fields(field):
         {"samples_unusable": {"": 1}},
         {"last_processed_at": "2030-01-15T19:41:07+01:00"},
         {"batches_failed": -1},
+        {"run_id": "ABC"},
         {"last_error": ""},
         {"last_error": 5},
     ],
@@ -192,3 +193,7 @@ def test_format_documents_have_the_same_structure():
 def test_failed_status_is_valid():
     failed = STATUS_EXAMPLE | {"batches_failed": 1, "batches_pending": 3, "last_error": "database_error"}
     assert STATUS_VALIDATOR.is_valid(failed)
+
+
+def test_status_for_the_totals_has_no_run():
+    assert STATUS_VALIDATOR.is_valid(STATUS_EXAMPLE | {"run_id": None})

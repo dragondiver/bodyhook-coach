@@ -8,6 +8,7 @@
     "format",
     "version",
     "installation_id",
+    "run_id",
     "batches_stored",
     "batches_processed",
     "batches_pending",
@@ -27,6 +28,17 @@
     },
     "installation_id": {
       "$ref": "#/$defs/uuid"
+    },
+    "run_id": {
+      "description": "The run of the request, or null for the totals of the installation.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "batches_stored": {
       "$ref": "#/$defs/count"
