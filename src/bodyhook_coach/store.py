@@ -207,6 +207,18 @@ class Store:
         with self._read_lock:
             self._read.execute("SELECT 1 FROM samples LIMIT 1").fetchall()
 
+    def samples_overlapping(self, sample_type: str, start: str, end: str) -> list[str]:
+        """The JSON of each sample of a type that overlaps the span from `start` to `end`.
+
+        Read-only. The times are strings in the format of docs/format.md, which sort in time order.
+        """
+        with self._read_lock:
+            rows = self._read.execute(
+                'SELECT sample FROM samples WHERE type = ? AND start < ? AND "end" > ? ORDER BY start',
+                (sample_type, end, start),
+            ).fetchall()
+        return [row[0] for row in rows]
+
     # --- The side of the worker ---------------------------------------------------------------
 
     def reset_failed(self) -> None:
