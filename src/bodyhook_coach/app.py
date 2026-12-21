@@ -1,4 +1,4 @@
-"""The HTTP interface: POST /ingest and GET /health."""
+"""The HTTP interface: POST /ingest, GET /ingest (the status) and GET /health."""
 
 import asyncio
 import hmac
@@ -6,7 +6,6 @@ import json
 import logging
 import sqlite3
 import traceback
-from collections import Counter
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -16,16 +15,18 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 
 from .i18n import N_, load_catalogs, pick_language, translate
-from .ingest import UUID, make_plan
+from .ingest import UUID
 from .settings import Settings
-from .store import Store
+from .store import Enqueued, Store
+from .worker import Worker
 
 log = logging.getLogger("bodyhook_coach")
 
 MAX_ENTRIES = 1000
+WORKER_CACHE_MB = 64  # page cache of the worker, see store.connect
 
-# Translators: Error text in the reply of POST /ingest (status 401). The app shows it when the
-# token that the user entered is missing or incorrect.
+# Translators: Error text in the reply of POST /ingest and GET /ingest (status 401). The app shows
+# it when the token that the user entered is missing or incorrect.
 MSG_UNAUTHORIZED = N_("The token is missing or incorrect.")
 
 # Translators: Error text in the reply of POST /ingest (status 400). The app shows it when the
@@ -49,6 +50,25 @@ MSG_VERSION = N_('The field "version" must be 1. This receiver does not know oth
 # the field, either "samples" or "deleted". Do not translate it.
 MSG_NOT_LIST = N_('The field "%(field)s" must be a list.')
 
+# Translators: Error text in the reply of POST /ingest (status 400). The app shows it when
+# "batch_id" or "run_id" is missing or is not a UUID in lowercase letters, or when
+# "sender.installation_id" is missing or is not one. Keep the quoted names.
+MSG_IDS = N_(
+    'The fields "batch_id", "run_id" and "sender.installation_id" must be UUIDs in lowercase letters.'
+)
+
+# Translators: Error text in the reply of GET /ingest, the status request (status 400). The app
+# shows it when the query has no "installation_id", or when "installation_id" or "run_id" is not
+# a UUID in lowercase letters. Keep the quoted names.
+MSG_STATUS_QUERY = N_(
+    'The query needs one "installation_id" and can have one "run_id". Both must be UUIDs in lowercase letters.'
+)
+
+# Translators: Error text in the reply of POST /ingest (status 503). The app shows it when the
+# receiver stores so many batches that wait for processing that it takes no more. The app sends
+# the batch again later.
+MSG_FULL = N_("The receiver has too many batches that wait for processing. Try again later.")
+
 # Translators: Error text in the reply of POST /ingest (status 413). The app shows it when the
 # body is larger than the limit. %(limit)d is the limit in megabytes.
 MSG_TOO_LARGE = N_("The batch is larger than the limit of %(limit)d MB.")
@@ -58,8 +78,8 @@ MSG_TOO_LARGE = N_("The batch is larger than the limit of %(limit)d MB.")
 # Do not translate it. %(limit)d is the highest number of entries.
 MSG_TOO_MANY = N_('The field "%(field)s" has more than %(limit)d entries.')
 
-# Translators: Error text in the reply of POST /ingest and GET /health (status 503). The app
-# shows it when the receiver cannot save the batch, for example because the disk is full.
+# Translators: Error text in the reply of POST /ingest, GET /ingest and GET /health (status 503).
+# The app shows it when the receiver cannot save the batch, for example because the disk is full.
 # The app sends the batch again later.
 MSG_UNAVAILABLE = N_("The receiver cannot use its database. Try again later.")
 
@@ -86,9 +106,13 @@ class Reply(Exception):
         self.status, self.message, self.values = status, message, values
 
 
-def _error(request: Request, status: int, message: str, **values: object) -> JSONResponse:
+def _error(
+    request: Request, status: int, message: str, retry_after: int | None = None, **values: object
+) -> JSONResponse:
     language = pick_language(request.headers.get("accept-language"))
     headers = {"Connection": "close"} if status in (401, 408, 413) else {}
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
     return JSONResponse({"error": translate(language, message, **values)}, status, headers)
@@ -137,29 +161,50 @@ def _parse(body: bytes) -> dict:
     for name in ("samples", "deleted"):
         if not isinstance(batch.get(name), list):
             raise Reply(400, MSG_NOT_LIST, field=name)
+    sender = batch.get("sender")
+    ids = (
+        batch.get("batch_id"),
+        batch.get("run_id"),
+        sender.get("installation_id") if isinstance(sender, dict) else None,
+    )
+    if not all(isinstance(i, str) and UUID.fullmatch(i) for i in ids):
+        raise Reply(400, MSG_IDS)
     for name in ("samples", "deleted"):
         if len(batch[name]) > MAX_ENTRIES:
             raise Reply(413, MSG_TOO_MANY, field=name, limit=MAX_ENTRIES)
     return batch
 
 
-def _handle(body: bytes, store: Store) -> dict:
-    """Runs in a thread: parse, check each sample, write. Returns counts for the log."""
+def _accept(body: bytes, store: Store, worker: Worker, limit: int) -> dict:
+    """Runs in a thread: checks the envelope and stores the raw batch. It does not check samples."""
     batch = _parse(body)
-    plan = make_plan(batch)
-    store.save(plan)
-    batch_id = batch.get("batch_id")
-    types = Counter(s.type for s in plan.usable)
+    batch_id, run_id = batch["batch_id"], batch["run_id"]
+    result = store.enqueue(batch["sender"]["installation_id"], batch_id, run_id, body, limit)
+    if result is Enqueued.FULL:
+        log.warning("batch=%s not stored: the limit for waiting batches is reached", batch_id)
+        raise Reply(503, MSG_FULL)
     log.info(
-        "saved batch=%s samples=%d unusable=%d deleted=%d skipped_deletions=%d types=%s",
-        batch_id if isinstance(batch_id, str) and UUID.fullmatch(batch_id) else "-",
-        len(plan.usable),
-        len(plan.unusable),
-        len(plan.deleted),
-        plan.skipped_deletions,
-        dict(sorted(types.items())),
+        "%s batch=%s run=%s samples=%d deleted=%d",
+        result.value,
+        batch_id,
+        run_id,
+        len(batch["samples"]),
+        len(batch["deleted"]),
     )
-    return {"saved": len(plan.usable), "unusable": len(plan.unusable), "deleted": len(plan.deleted)}
+    if result is Enqueued.STORED:
+        worker.notify()
+    return {"stored": True}
+
+
+def _status_ids(request: Request) -> tuple[str, str | None]:
+    """Reads the query of a status request. Raises Reply(400)."""
+    query = request.query_params
+    installation, run = query.getlist("installation_id"), query.getlist("run_id")
+    if len(installation) != 1 or len(run) > 1:
+        raise Reply(400, MSG_STATUS_QUERY)
+    if not UUID.fullmatch(installation[0]) or (run and not UUID.fullmatch(run[0])):
+        raise Reply(400, MSG_STATUS_QUERY)
+    return installation[0], run[0] if run else None
 
 
 def _log_unexpected(error: Exception) -> None:
@@ -182,11 +227,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _configure_logging()
     load_catalogs()
     store = Store(settings.db_path)
+    # The worker has its own connections, so the status answers while it writes.
+    worker = Worker(
+        Store(settings.db_path, cache_mb=WORKER_CACHE_MB), settings.max_tries, settings.retry_delay_s
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if settings.start_worker:
+            worker.start()
         yield
+        worker.stop()
         store.close()
+        worker.close()
 
     app = FastAPI(
         title="Bodyhook receiver",
@@ -200,10 +253,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     one_batch = asyncio.Lock()
 
     app.state.store = store  # for tests
+    app.state.worker = worker
+    app.state.settings = settings
 
     @app.exception_handler(Reply)
     async def reply(request: Request, error: Reply):
-        return _error(request, error.status, error.message, **error.values)
+        retry_after = settings.retry_after_s if error.status == 503 else None
+        return _error(request, error.status, error.message, retry_after, **error.values)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, error: StarletteHTTPException):
@@ -224,7 +280,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 except ClientDisconnect:
                     log.info("client disconnected before the end of the body")
                     return Response(status_code=400)
-                return await run_in_threadpool(_handle, body, store)
+                return await run_in_threadpool(_accept, body, store, worker, settings.max_pending_bytes)
             except (sqlite3.OperationalError, OSError) as error:
                 log.error("cannot save batch: %s", type(error).__name__)
                 raise Reply(503, MSG_UNAVAILABLE) from None
@@ -233,6 +289,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception as error:  # noqa: BLE001 - nothing may escape with a message
                 _log_unexpected(error)
                 raise Reply(500, MSG_INTERNAL) from None
+
+    @app.get("/ingest")
+    async def status(request: Request):
+        _check_token(request, settings.token)
+        installation_id, run_id = _status_ids(request)
+        try:
+            return await run_in_threadpool(store.status, installation_id, run_id)
+        except (sqlite3.OperationalError, OSError):
+            raise Reply(503, MSG_UNAVAILABLE) from None
+        except Exception as error:  # noqa: BLE001 - nothing may escape with a message
+            _log_unexpected(error)
+            raise Reply(500, MSG_INTERNAL) from None
 
     @app.get("/health")
     async def health():

@@ -43,7 +43,13 @@ def settings(tmp_path, request) -> Settings:
     """Mark a test with `body_timeout(seconds)` to shorten the time limit for reading a body."""
     marker = request.node.get_closest_marker("body_timeout")
     extra = {"body_timeout_s": marker.args[0]} if marker else {}
-    return Settings(token=TOKEN, db_path=tmp_path / "test.sqlite3", max_body_bytes=1024 * 1024, **extra)
+    return Settings(
+        token=TOKEN,
+        db_path=tmp_path / "test.sqlite3",
+        max_body_bytes=1024 * 1024,
+        retry_delay_s=0.0,
+        **extra,
+    )
 
 
 @pytest.fixture
@@ -84,6 +90,24 @@ def rows(settings: Settings, table: str) -> list[tuple]:
         db.close()
 
 
+def settle(settings: Settings, timeout: float = 20.0) -> None:
+    """Waits until the worker has processed each batch, or a failed batch has stopped the queue."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        db = sqlite3.connect(settings.db_path)
+        try:
+            (open_batches,) = db.execute(
+                "SELECT COUNT(*) FROM batches WHERE state = 0"
+                " AND NOT EXISTS (SELECT 1 FROM batches WHERE failed = 1 AND state = 0)"
+            ).fetchone()
+        finally:
+            db.close()
+        if open_batches == 0:
+            return
+        time.sleep(0.01)
+    raise AssertionError("the worker did not finish")
+
+
 def make_sample(**changes) -> dict:
     """A valid body_mass sample with a new id."""
     sample = {
@@ -98,5 +122,7 @@ def make_sample(**changes) -> dict:
     return sample | changes
 
 
-def make_batch(samples=(), deleted=()) -> dict:
-    return EXAMPLE | {"samples": list(samples), "deleted": list(deleted)}
+def make_batch(samples=(), deleted=(), **changes) -> dict:
+    """A batch with a new batch_id. The run and the installation stay the same as in the example."""
+    batch = EXAMPLE | {"batch_id": str(uuid.uuid4()), "samples": list(samples), "deleted": list(deleted)}
+    return batch | changes

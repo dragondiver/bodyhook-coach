@@ -11,13 +11,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx2 as httpx
 import pytest
-from conftest import AUTH, EXAMPLE, TOKEN, make_batch, make_sample, rows
+from conftest import AUTH, EXAMPLE, TOKEN, make_batch, make_sample, rows, settle
 from fastapi.testclient import TestClient
 
 
 def post(client, body, headers=AUTH):
+    """Sends a batch. After a `200`, it waits until the worker has processed the batch."""
     content = body if isinstance(body, bytes) else json.dumps(body).encode()
-    return client.post("/ingest", content=content, headers=headers)
+    response = client.post("/ingest", content=content, headers=headers)
+    if response.status_code == 200:
+        settle(client.app.state.settings)
+    return response
 
 
 def sample_ids(settings) -> set[str]:
@@ -65,10 +69,10 @@ def test_changed_sample_replaces_saved_sample(client, settings):
 # --- Rules for a receiver --------------------------------------------------------------------
 
 
-def test_batch_id_is_not_used_for_duplicates(client, settings):
+def test_batch_id_is_not_used_to_find_duplicate_samples(client, settings):
     first, second = make_sample(), make_sample()
     post(client, make_batch([first]))
-    post(client, make_batch([second]))  # same batch_id, other samples
+    post(client, make_batch([first, second]))  # other batch_id, same sample
     assert sample_ids(settings) == {first["id"], second["id"]}
 
 
@@ -113,9 +117,39 @@ def test_unknown_fields_in_the_batch_are_ignored(client):
     assert post(client, EXAMPLE | {"new_field": [1]}).status_code == 200
 
 
-def test_missing_batch_fields_other_than_the_four_do_not_give_400(client):
-    batch = {k: v for k, v in EXAMPLE.items() if k not in ("batch_id", "sender", "sent_at")}
+def test_batch_fields_that_the_receiver_does_not_need_can_be_missing(client):
+    batch = {k: v for k, v in EXAMPLE.items() if k not in ("sent_at", "time_zone", "readable_since")}
+    batch["sender"] = {"installation_id": EXAMPLE["sender"]["installation_id"]}
     assert post(client, batch).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"batch_id": None},
+        {"batch_id": 5},
+        {"batch_id": "not-a-uuid"},
+        {"batch_id": EXAMPLE["batch_id"].upper()},
+        {"batch_id": EXAMPLE["batch_id"] + "\n"},
+        {"run_id": None},
+        {"run_id": "x"},
+        {"sender": None},
+        {"sender": {}},
+        {"sender": {"installation_id": 5}},
+        {"sender": {"installation_id": "ABC"}},
+    ],
+)
+def test_missing_or_invalid_ids_give_400_and_store_nothing(client, settings, change):
+    assert post(client, EXAMPLE | change).status_code == 400
+    assert rows(settings, "batches") == []
+
+
+@pytest.mark.parametrize("name", ["batch_id", "run_id", "sender"])
+def test_absent_ids_give_400(client, settings, name):
+    response = post(client, {k: v for k, v in EXAMPLE.items() if k != name})
+    assert response.status_code == 400
+    assert "UUID" in response.json()["error"]
+    assert rows(settings, "batches") == []
 
 
 # --- Done when: one unusable sample does not stop the others ----------------------------------
@@ -427,7 +461,7 @@ def test_texts_with_placeholders_in_german(client):
 
 def test_unknown_path_and_method_have_the_error_body(client):
     assert client.get("/nothing").json() == {"error": "There is nothing at this URL."}
-    response = client.get("/ingest", headers={"Accept-Language": "de"})
+    response = client.put("/ingest", headers={"Accept-Language": "de"})
     assert response.status_code == 405
     assert response.json() == {"error": "Diese URL nimmt diese HTTP-Methode nicht an."}
 
@@ -456,14 +490,19 @@ class FailingDb:
 
 
 def test_health_gives_503_if_the_database_fails(app, client):
-    app.state.store._db = FailingDb(app.state.store._db, "SELECT", sqlite3.OperationalError("disk I/O error"))
-    assert client.get("/health").status_code == 503
+    app.state.store._read = FailingDb(
+        app.state.store._read, "SELECT", sqlite3.OperationalError("disk I/O error")
+    )
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "60"
 
 
 @pytest.mark.parametrize("path", ["/health", "/ingest"])
 def test_other_database_errors_give_500_with_the_place_in_the_log(app, caplog, path):
     error = sqlite3.DatabaseError("database disk image is malformed secret-value")
     app.state.store._db = FailingDb(app.state.store._db, "", error)
+    app.state.store._read = FailingDb(app.state.store._read, "", error)
     caplog.set_level(logging.INFO)
     with TestClient(app) as client:
         if path == "/health":
@@ -475,23 +514,6 @@ def test_other_database_errors_give_500_with_the_place_in_the_log(app, caplog, p
 
 
 # --- Done when: a failed write leaves nothing and gives 503 -----------------------------------
-
-
-def test_failed_write_leaves_no_part_of_the_batch_and_gives_503(app, client, settings):
-    old = make_sample()
-    post(client, make_batch([old]))
-    real = app.state.store._db
-    # The samples are written first. The deletion fails, so the batch must leave nothing.
-    app.state.store._db = FailingDb(real, "DELETE FROM samples", sqlite3.OperationalError("disk I/O error"))
-    new = make_sample()
-    response = post(client, make_batch([new], [{"id": old["id"], "type": "body_mass"}]))
-    assert response.status_code == 503
-    assert "Try again later" in response.json()["error"]
-    assert sample_ids(settings) == {old["id"]}  # the new sample is not there
-    # The connection works after the rollback.
-    app.state.store._db = real
-    assert post(client, make_batch([new])).status_code == 200
-    assert sample_ids(settings) == {old["id"], new["id"]}
 
 
 def test_full_disk_gives_503_and_saves_nothing(app, client, settings):
@@ -506,10 +528,10 @@ def test_full_disk_gives_503_and_saves_nothing(app, client, settings):
 
 
 def test_unexpected_error_gives_500_and_logs_no_message(app, client, caplog, monkeypatch):
-    def broken(plan):
+    def broken(*args):
         raise KeyError("secret-value")
 
-    monkeypatch.setattr(app.state.store, "save", broken)
+    monkeypatch.setattr(app.state.store, "enqueue", broken)
     caplog.set_level(logging.INFO)
     response = client.post("/ingest", content=json.dumps(EXAMPLE), headers=AUTH)
     assert response.status_code == 500
@@ -551,6 +573,7 @@ def test_parallel_batches_lose_nothing(live_server, settings):
     with ThreadPoolExecutor(12) as pool:
         statuses = list(pool.map(send, batches))
     assert statuses == [200] * 24
+    settle(settings)
     expected = {s["id"] for b in batches for s in b["samples"]}
     deleted = shared[0]["id"]
     saved = sample_ids(settings)
