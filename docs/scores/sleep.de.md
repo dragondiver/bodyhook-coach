@@ -2,7 +2,7 @@
 
 [English](sleep.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Regeln für den Hauptschlaf in der Übersicht und die Grund-Codes sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Grund-Codes sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Schwellen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
 

@@ -49,13 +49,13 @@ Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zon
 
 ### Hauptschlaf
 
-Diese Regel ist vorgeschlagen.
+Diese Regel ist entschieden.
 
 1. Der Coach benutzt für jede Nacht die Schlaf-Samples einer Quelle. Eine Uhr hat Vorrang vor anderen Quellen.
 2. Er fasst Schlaf-Samples, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen.
-3. Der Hauptschlaf ist der längste Block, der an dem Tag endet. Jeder andere Block ist ein Nickerchen.
+3. Der Hauptschlaf ist der längste Block, der an dem Tag endet. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen, sie ändern aber keine Zahl.
 
-Vermerk: Konvention.
+Vermerk: Konvention. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer kurz aufsteht. Ist der Nutzer in der Nacht länger als 60 Minuten wach, wird die Nacht zu zwei Blöcken, und nur der längere Block zählt.
 
 ### Baseline
 

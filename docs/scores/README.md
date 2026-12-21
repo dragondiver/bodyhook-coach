@@ -49,13 +49,13 @@ Mark: Convention. Many samples have no time zone, because the field `time_zone` 
 
 ### Main sleep
 
-This rule is proposed.
+This rule is decided.
 
 1. The coach uses the sleep samples of one source for each night. A watch comes before other sources.
 2. It joins sleep samples that are less than 60 minutes apart into a block.
-3. The main sleep is the longest block that ends on the day. Each other block is a nap.
+3. The main sleep is the longest block that ends on the day. Each other block is a nap. The result lists the naps, but they do not change a number.
 
-Mark: Convention.
+Mark: Convention. The 60 minutes keep a night together when the user gets up for a short time. If the user is awake for more than 60 minutes during the night, the night becomes two blocks, and only the longer block counts.
 
 ### Baseline
 
