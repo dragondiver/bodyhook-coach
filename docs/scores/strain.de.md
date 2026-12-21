@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 4 und 6 sind entschieden: Der Maximalpuls kommt aus dem Profil oder aus dem Alter, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 2, 4 und 6 sind entschieden: Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -30,7 +30,7 @@ Ein falsches Sample kann eine Herzfrequenz zeigen, die der Nutzer nicht hatte. D
 
 Der Coach benutzt den mittleren Schlafpuls der Baseline (siehe [Recovery](recovery.de.md)). Gibt es keine Baseline, benutzt er einen Wert aus dem Profil.
 
-Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten, die die Formel drucken, sagen nicht, wie er im Alltag zu messen ist.
+Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten, die die Formel drucken, sagen nicht, wie er im Alltag zu messen ist. Der Coach berechnet den Schlafpuls aus den Herzfrequenz-Samples, der Wert ändert sich deshalb nicht, wenn der Nutzer das Gerät wechselt. Der Schlafpuls ist nicht derselbe Wert wie der Ruhepuls einer wachen Person. Der Unterschied ist an jedem Tag gleich, der Vergleich von Tagen bleibt deshalb richtig.
 
 ### 3. Trainingsimpuls eines Workouts
 

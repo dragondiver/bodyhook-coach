@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 4 and 6 are decided: the maximum heart rate comes from the profile or from the age, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided: the maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -30,7 +30,7 @@ A wrong sample can show a heart rate that the user did not have. The project fou
 
 The coach uses the mean sleeping heart rate of the baseline (see [recovery](recovery.md)). If there is no baseline, it uses a value from the profile.
 
-Mark: Convention. The formula of Banister uses the resting heart rate. The papers that print the formula do not say how to measure it during daily life.
+Mark: Convention. The formula of Banister uses the resting heart rate. The papers that print the formula do not say how to measure it during daily life. The coach calculates the sleeping heart rate from the heart rate samples, so the value does not change when the user changes the device. The sleeping heart rate is not the same as the resting heart rate of a person who is awake. The difference is the same on each day, so the comparison of days stays correct.
 
 ### 3. Training impulse of one workout
 
