@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from bodyhook_coach.scores.recovery import NightData, Reading
+from bodyhook_coach.scores.recovery import ALL_SOURCES, NightData, Reading
 from bodyhook_coach.scores.sleep import Source
 from bodyhook_coach.scores.strain import (
     STRAIN_FORMULA_VERSION,
@@ -65,7 +65,7 @@ def night(day: date, heart_rate: float) -> NightData:
         Reading(start + timedelta(minutes=10 * i), start + timedelta(minutes=10 * i), heart_rate)
         for i in range(30)
     ]
-    return NightData(start, start + timedelta(hours=8), heart_rates=readings)
+    return NightData(start, start + timedelta(hours=8), heart_rates=readings, source=ALL_SOURCES)
 
 
 def baseline_nights(day: date, heart_rate: float, count: int = 28) -> dict[date, NightData]:
@@ -213,7 +213,9 @@ def test_resting_heart_rate_from_the_profile_and_none():
 def test_a_night_with_fewer_than_30_heart_rate_samples_is_not_in_the_baseline():
     nights = baseline_nights(DAY, 50.0, 14)
     thin = night(DAY - timedelta(days=7), 50.0)
-    nights[DAY - timedelta(days=7)] = NightData(thin.start, thin.end, heart_rates=thin.heart_rates[:29])
+    nights[DAY - timedelta(days=7)] = NightData(
+        thin.start, thin.end, heart_rates=thin.heart_rates[:29], source=ALL_SOURCES
+    )
     assert resting_heart_rate(nights, DAY, 60) == (60.0, "profile")
 
 

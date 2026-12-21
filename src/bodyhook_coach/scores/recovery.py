@@ -7,7 +7,7 @@ The reader (reader.py) loads the samples. This module only calculates.
 import math
 import statistics
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 
@@ -61,6 +61,14 @@ class Reading:
     source: Source | None = None
 
 
+class _AllSources:
+    def __repr__(self) -> str:
+        return "ALL_SOURCES"
+
+
+ALL_SOURCES = _AllSources()  # `NightData.source`: no filter, the samples of all sources count
+
+
 @dataclass(frozen=True)
 class NightData:
     """The samples around the main sleep of one day. The lists can hold more than the sleep:
@@ -74,8 +82,9 @@ class NightData:
     respiratory_rates: Sequence[Reading] = ()
     wrist_temperatures: Sequence[Reading] = ()
     # The source of the main sleep. Only samples of this source count for the night (series, heart
-    # rate, respiratory rate, wrist temperature). None: no filter, for callers that have one source.
-    source: Source | None = None
+    # rate, respiratory rate, wrist temperature). No default: a caller that wants no filter passes
+    # `ALL_SOURCES`.
+    source: Source | _AllSources = field(kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -164,7 +173,7 @@ def _inside(start: datetime, night: NightData) -> bool:
 
 def _from_main_source(sample: HeartbeatSeries | Reading, night: NightData) -> bool:
     """Convention (docs/scores/recovery.md): a night uses the source of its main sleep only."""
-    return night.source is None or sample.source == night.source
+    return night.source is ALL_SOURCES or sample.source == night.source
 
 
 def _night_heart_rates(night: NightData) -> list[Reading]:
