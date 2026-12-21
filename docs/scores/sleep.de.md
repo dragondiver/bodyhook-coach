@@ -1,0 +1,107 @@
+# Sleep
+
+[English](sleep.md)
+
+Stand: Entwurf. Alle Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+
+Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Grenzen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
+
+## Eingaben
+
+| Sample-Typ | Verwendung |
+|---|---|
+| `sleep` | Hauptschlaf, mit den Phasen `awake`, `asleep_unspecified`, `asleep_core`, `asleep_deep`, `asleep_rem` |
+
+In der [Übersicht](README.de.md#hauptschlaf) steht, wie der Coach den Hauptschlaf findet.
+
+## Messwerte
+
+| Messwert | Berechnung |
+|---|---|
+| Schlafdauer | Summe aller `asleep_*`-Samples im Hauptschlaf |
+| Wachzeit | Summe aller `awake`-Samples im Hauptschlaf |
+| Schlafeffizienz | Schlafdauer / (Schlafdauer + Wachzeit) |
+| Aufwachen | Anzahl der `awake`-Samples, die länger als 5 Minuten sind |
+| Einschlafzeit | Beginn des ersten `asleep_*`-Samples im Hauptschlaf |
+| Phasen | Minuten und Anteil von Kern-, Tief- und REM-Schlaf |
+
+## Schritte
+
+### 1. Dauer
+
+Das Ziel ist 7 bis 9 Stunden für Erwachsene und 7 bis 8 Stunden für ältere Erwachsene (Hirshkowitz 2015). Ein späterer Bericht derselben Stiftung benutzt „Erwachsene“ für 26 bis 64 Jahre und „ältere Erwachsene“ für 65 Jahre oder mehr (Ohayon 2017). Eine zweite Konsens-Erklärung empfiehlt 7 oder mehr Stunden für Erwachsene von 18 bis 60 Jahren. Sie sagt, dass unsicher ist, ob mehr als 9 Stunden ein Risiko für die Gesundheit sind (Watson 2015). Der Nutzer kann im Profil ein anderes Ziel einstellen.
+
+Teil für die Dauer = 100 × Schlafdauer / untere Grenze des Ziels, höchstens 100. Eine Schlafdauer über der oberen Grenze senkt den Teil nicht.
+
+Vermerk: Quelle für das Ziel. Die Formel ist eine Konvention.
+
+### 2. Effizienz
+
+Eine Schlafeffizienz von 85 % oder mehr zeigt in jedem Alter gute Schlafqualität an. Bei Erwachsenen zeigen 74 % oder weniger keine gute Schlafqualität an (Ohayon 2017).
+
+Teil für die Effizienz = 100 bei 85 % oder mehr, 0 bei 74 % oder weniger, dazwischen eine gerade Linie.
+
+Vermerk: Quelle für die beiden Grenzen. Die gerade Linie ist eine Konvention.
+
+Dieselbe Quelle nennt Grenzen für zwei weitere Messwerte. Das Ergebnis zeigt sie, sie ändern die Zahl aber nicht, weil sie fast dasselbe messen wie die Effizienz:
+
+- Wachzeit nach dem Einschlafen: 20 Minuten oder weniger zeigen gute Schlafqualität an.
+- Aufwachen für mehr als 5 Minuten: 1-mal oder weniger zeigt gute Schlafqualität an, ab 65 Jahren 2-mal oder weniger.
+
+### 3. Regelmäßigkeit
+
+Die Regelmäßigkeit ist die Standardabweichung der Einschlafzeit in den letzten 7 Nächten. Sie braucht mindestens 5 Nächte.
+
+In einer Kohortenstudie hatten Personen mit einer Standardabweichung von mehr als 90 Minuten ungefähr das doppelte Risiko für Herz-Kreislauf-Erkrankungen wie Personen mit 30 Minuten oder weniger (Hazard Ratio 2,11, Huang 2020). Ein Expertengremium war sich einig, dass regelmäßige Schlafzeiten für die Gesundheit wichtig sind (Sletten 2023).
+
+Teil für die Regelmäßigkeit = 100 bei 30 Minuten oder weniger, 0 bei 90 Minuten oder mehr, dazwischen eine gerade Linie.
+
+Vermerk: Quelle für den Messwert und die beiden Grenzen. Die gerade Linie und das Minimum von 5 Nächten sind Konventionen. Eine Arbeit sagt, dass die Standardabweichung mehr als eine Woche Daten braucht (Fischer 2021). Der Coach benutzt 7 Nächte, wie die Kohortenstudie.
+
+### 4. Zahl
+
+Zahl = 0,5 × Teil für die Dauer + 0,3 × Teil für die Effizienz + 0,2 × Teil für die Regelmäßigkeit.
+
+Fehlt die Regelmäßigkeit, ist die Zahl 0,625 × Teil für die Dauer + 0,375 × Teil für die Effizienz.
+
+Vermerk: Konvention. Das Projekt hat keine veröffentlichte, validierte Formel gefunden, die Schlaf-Messwerte einer Uhr in eine Zahl fasst.
+
+### 5. Schlafphasen
+
+Das Ergebnis nennt die Minuten und den Anteil jeder Phase. Die Phasen ändern die Zahl nicht.
+
+Es gibt veröffentlichte Grenzen: Bei Erwachsenen zeigen 21 bis 30 % REM-Schlaf und 16 bis 20 % Tiefschlaf gute Schlafqualität an, 5 % oder weniger Tiefschlaf keine gute (Ohayon 2017). Der Coach benutzt sie nicht, weil eine Uhr die Phasen nicht genau misst:
+
+- Eine Apple Watch Series 8 erkannte 95 % oder mehr der Schlafzeit richtig, maß aber 43 Minuten weniger Tiefschlaf als das Labor (Robbins 2024).
+- Bei vier Phasen stimmte eine Apple Watch Series 6 nur schwach mit dem Labor überein (Kappa 0,20, Miller 2022).
+- In einer Studie mit sechs Uhren lag das Kappa für die Phasen zwischen 0,21 und 0,53 (Schyvens 2025).
+
+## Fehlende Daten
+
+| Bedingung | Ergebnis | Grund-Code (vorgeschlagen) |
+|---|---|---|
+| Keine Schlaf-Samples an dem Tag | Kein Ergebnis | `no_sleep` |
+| Quelle ohne Phasen (nur `asleep_unspecified`) | Die Phasen fehlen, die Zahl bleibt | `no_stages` |
+| Quelle ohne `awake`-Samples | Nur die Dauer, keine Effizienz, keine Zahl | `no_awake_samples` |
+| Weniger als 5 Nächte in den letzten 7 Nächten | Zahl ohne Regelmäßigkeit | `no_regularity` |
+
+Der Coach kann die Zahl ab der ersten Nacht berechnen.
+
+## Grenzen
+
+- Die veröffentlichte Definition der Schlafeffizienz teilt die Schlafdauer durch die Zeit im Bett. Eine Uhr zeichnet die Zeit im Bett nicht auf. Der Coach benutzt die Zeit vom Beginn bis zum Ende des Hauptschlafs. Diese Zeit enthält die Zeit vor dem Einschlafen nicht. Die Effizienz des Coachs ist deshalb höher als die Effizienz der Definition.
+- Der Coach kann die Zeit vor dem Einschlafen nicht messen. Die Quelle hat eine Grenze dafür (Ohayon 2017), der Coach benutzt sie aber nicht.
+- Uhren erkennen Schlaf besser als Wachzeit. In einer Studie erkannten sie 29 bis 52 % der Wachzeit richtig (Schyvens 2025). Die Wachzeit des Coachs kann deshalb zu niedrig sein.
+- Nickerchen ändern die Zahl nicht.
+
+## Literatur
+
+- Fischer D, Klerman EB, Phillips AJK. Measuring sleep regularity: theoretical properties and practical usage of existing metrics. Sleep. 2021;44:zsab103. [doi:10.1093/sleep/zsab103](https://doi.org/10.1093/sleep/zsab103) (Abstract)
+- Hirshkowitz M, Whiton K, Albert SM, et al. National Sleep Foundation's sleep time duration recommendations: methodology and results summary. Sleep Health. 2015;1:40-43. [doi:10.1016/j.sleh.2014.12.010](https://doi.org/10.1016/j.sleh.2014.12.010) (Abstract)
+- Huang T, Mariani S, Redline S. Sleep irregularity and risk of cardiovascular events. J Am Coll Cardiol. 2020;75:991-999. [doi:10.1016/j.jacc.2019.12.054](https://doi.org/10.1016/j.jacc.2019.12.054) (Abstract)
+- Miller DJ, Sargent C, Roach GD. A validation of six wearable devices for estimating sleep, heart rate and heart rate variability in healthy adults. Sensors. 2022;22:6317. [doi:10.3390/s22166317](https://doi.org/10.3390/s22166317) (Abstract)
+- Ohayon M, Wickwire EM, Hirshkowitz M, et al. National Sleep Foundation's sleep quality recommendations: first report. Sleep Health. 2017;3:6-19. [doi:10.1016/j.sleh.2016.11.006](https://doi.org/10.1016/j.sleh.2016.11.006) (Volltext)
+- Robbins R, Weaver MD, Sullivan JP, et al. Accuracy of three commercial wearable devices for sleep tracking in healthy adults. Sensors. 2024;24:6532. [doi:10.3390/s24206532](https://doi.org/10.3390/s24206532) (Abstract)
+- Schyvens AM, Peters B, Van Oost NC, et al. A performance validation of six commercial wrist-worn wearable sleep-tracking devices for sleep stage scoring compared to polysomnography. Sleep Adv. 2025;6:zpaf021. [doi:10.1093/sleepadvances/zpaf021](https://doi.org/10.1093/sleepadvances/zpaf021) (Abstract)
+- Sletten TL, Weaver MD, Foster RG, et al. The importance of sleep regularity: a consensus statement of the National Sleep Foundation sleep timing and variability panel. Sleep Health. 2023;9:801-820. [doi:10.1016/j.sleh.2023.07.016](https://doi.org/10.1016/j.sleh.2023.07.016) (Abstract)
+- Watson NF, Badr MS, Belenky G, et al. Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep. 2015;38:843. [doi:10.5665/sleep.4716](https://doi.org/10.5665/sleep.4716) (Volltext)

@@ -1,0 +1,70 @@
+# Scores
+
+[English](README.md)
+
+Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Jedes Dokument sagt am Anfang, welche Schritte entschieden und welche vorgeschlagen sind.
+
+Der Coach berechnet für jeden Tag drei Scores:
+
+- [Recovery](recovery.de.md)
+- [Sleep](sleep.de.md)
+- [Strain](strain.de.md)
+
+Bodyhook Coach ist kein Medizinprodukt. Ein Score beschreibt Messwerte. Er ist keine Diagnose und keine ärztliche Beratung.
+
+## Was ein Score enthält
+
+| Teil | Bedeutung |
+|---|---|
+| Messwerte | Die Werte, die die Berechnung benutzt, mit Einheit |
+| Einordnung | Der Messwert im Vergleich mit dem Normalbereich des Nutzers oder mit einer veröffentlichten Grenze |
+| Zahl | Eine Zahl von 0 bis 100 |
+| Grund-Code | Die Ursache, wenn der Coach einen Teil nicht berechnen kann |
+| Formelversion | Die Version der Berechnung, aus der das Ergebnis stammt |
+
+## Quellen und Konventionen
+
+Jeder Schritt in diesen Dokumenten hat einen von zwei Vermerken.
+
+| Vermerk | Bedeutung |
+|---|---|
+| Quelle | Eine wissenschaftliche Studie stützt den Schritt. Das Dokument nennt die Studie. |
+| Konvention | Keine Studie entscheidet diesen Schritt. Das Projekt hat ihn festgelegt, und das Dokument sagt das. |
+
+Jede Literaturliste sagt, wie das Projekt die Studie gelesen hat: den Volltext, das Abstract oder eine zweite Arbeit, die sie wiedergibt.
+
+Die Zahl von 0 bis 100 ist bei allen drei Scores eine Konvention. Ein Review von 14 Scores von 10 Herstellern ergab, dass kein Hersteller seine Formel offenlegt und nur wenige eine Validierung vorlegen (Doherty 2025). Das Projekt hat keine veröffentlichte, validierte Formel gefunden, die eine solche Zahl liefert.
+
+Ein neuer Schritt braucht eine Quelle, bevor er in den Code kommt. Gibt es keine Quelle, bekommt der Schritt den Vermerk „Konvention“.
+
+## Regeln für alle Scores
+
+Diese Regeln sind vorgeschlagen.
+
+### Tag
+
+Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers.
+
+Vermerk: Konvention. Herzfrequenz-Samples haben im Datenformat keine Zeitzone. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
+
+### Hauptschlaf
+
+1. Der Coach benutzt für jede Nacht die Schlaf-Samples einer Quelle. Eine Uhr hat Vorrang vor anderen Quellen.
+2. Er fasst Schlaf-Samples, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen.
+3. Der Hauptschlaf ist der längste Block, der an dem Tag endet. Jeder andere Block ist ein Nickerchen.
+
+Vermerk: Konvention.
+
+### Baseline
+
+Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
+
+### Speicherung
+
+Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
+
+Vermerk: Konvention.
+
+## Literatur
+
+- Doherty C, Baldwin M, Lambe R, Burke D, Altini M. Readiness, recovery, and strain: an evaluation of composite health scores in consumer wearables. Transl Exerc Biomed. 2025. [doi:10.1515/teb-2025-0001](https://doi.org/10.1515/teb-2025-0001) (Abstract)
