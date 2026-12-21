@@ -59,7 +59,7 @@ Vermerk: Konvention. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer 
 
 ### Baseline
 
-Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die beiden Zeiträume überschneiden sich nicht, der Coach braucht also 21 Nächte bis zur ersten Recovery-Zahl. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
+Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die beiden Zeiträume überschneiden sich nicht, der Coach braucht also 21 Nächte bis zur ersten Recovery-Zahl. Die volle Baseline aus 28 Nächten hat er nach 35 Nächten. Bis zur ersten Zahl zeigt er die Messwerte und sagt, wie viele Nächte da sind. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
 
 ### Profil
 

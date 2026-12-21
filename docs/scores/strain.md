@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided: the maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 

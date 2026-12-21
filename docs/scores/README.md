@@ -59,7 +59,7 @@ Mark: Convention. The 60 minutes keep a night together when the user gets up for
 
 ### Baseline
 
-This rule is decided. The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14 nights with a value. The two periods do not overlap, so the coach needs 21 nights before it gives the first recovery number. The [recovery document](recovery.md) gives the sources.
+This rule is decided. The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14 nights with a value. The two periods do not overlap, so the coach needs 21 nights before it gives the first recovery number. It has the full baseline of 28 nights after 35 nights. Before the first number, it shows the measurements and says how many nights are available. The [recovery document](recovery.md) gives the sources.
 
 ### Profile
 

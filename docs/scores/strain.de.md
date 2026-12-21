@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 2, 4 und 6 sind entschieden: Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 2, 4 und 6 sind entschieden. Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
