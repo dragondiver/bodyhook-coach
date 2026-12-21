@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 4 and 6 are decided: only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 4 and 6 are decided: the maximum heart rate comes from the profile or from the age, only workouts count, and the number uses a fixed curve. All other steps in this document are proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -19,12 +19,12 @@ Strain is the training load of a day. The coach calculates it from the heart rat
 ### 1. Maximum heart rate
 
 1. If the profile contains a maximum heart rate, the coach uses it.
-2. If not, the coach calculates 208 − 0.7 × age (Tanaka 2001).
-3. If the heart rate in workouts is higher than this value, the coach increases the value. The exact rule is open.
+2. If not, the coach calculates 208 − 0.7 × age (Tanaka 2001). The result says that the value is an estimate.
+3. The coach does not increase the value from the heart rate in workouts.
 
 Mark: Source for the formula. A formula with age gives a value for the mean person. In a study with 3,320 persons, the standard error of a formula of this type was 10.8 beats per minute (Nes 2013). A measured value in the profile is better.
 
-A wrong sample can show a heart rate that the user did not have, so one high sample must not increase the maximum heart rate. Mark: Convention.
+A wrong sample can show a heart rate that the user did not have. The project found no study with a rule that finds such samples safely. Thus the value stays the same until the user changes the profile. Mark: Convention.
 
 ### 2. Resting heart rate
 

@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 4 und 6 sind entschieden: Nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 4 und 6 sind entschieden: Der Maximalpuls kommt aus dem Profil oder aus dem Alter, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Alle anderen Schritte in diesem Dokument sind vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -19,12 +19,12 @@ Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfr
 ### 1. Maximalpuls
 
 1. Steht im Profil ein Maximalpuls, benutzt der Coach ihn.
-2. Sonst berechnet der Coach 208 − 0,7 × Alter (Tanaka 2001).
-3. Ist die Herzfrequenz in Workouts höher als dieser Wert, erhöht der Coach den Wert. Die genaue Regel ist offen.
+2. Sonst berechnet der Coach 208 − 0,7 × Alter (Tanaka 2001). Das Ergebnis sagt, dass der Wert geschätzt ist.
+3. Der Coach erhöht den Wert nicht aus der Herzfrequenz in Workouts.
 
 Vermerk: Quelle für die Formel. Eine Formel mit dem Alter liefert einen Wert für die mittlere Person. In einer Studie mit 3.320 Personen war der Standardfehler einer Formel dieser Art 10,8 Schläge pro Minute (Nes 2013). Ein gemessener Wert im Profil ist besser.
 
-Ein falsches Sample kann eine Herzfrequenz zeigen, die der Nutzer nicht hatte, deshalb darf ein einzelnes hohes Sample den Maximalpuls nicht erhöhen. Vermerk: Konvention.
+Ein falsches Sample kann eine Herzfrequenz zeigen, die der Nutzer nicht hatte. Das Projekt hat keine Studie mit einer Regel gefunden, die solche Samples sicher erkennt. Der Wert bleibt deshalb gleich, bis der Nutzer das Profil ändert. Vermerk: Konvention.
 
 ### 2. Ruhepuls
 
