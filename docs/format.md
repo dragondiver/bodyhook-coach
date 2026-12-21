@@ -50,7 +50,7 @@ The app ignores the body of a `200` reply. The unusable samples do not appear in
 
 1. Save the batch before you reply with `200`. The app does not send these samples again. A stored batch survives a restart of the receiver.
 2. Use the `id` of the sample as the key. If a sample with the same `id` arrives again, replace the saved sample.
-3. Use `batch_id` only to recognize a batch that you stored already. `batch_id` is valid for one `installation_id`. If the same pair arrives again, reply with `200` and do not store the batch a second time. The batch keeps its place in the order (rule 9). It keeps the `run_id` of its first copy. Keep each `batch_id` of an installation. Keep it as long as you keep the data of this installation. This includes the time after you delete the raw batch. Do not use `batch_id` to find duplicate samples.
+3. Use `batch_id` only to recognize a batch that you stored already. `batch_id` is valid for one `installation_id`. If the same pair arrives again, reply with `200` and do not store the batch a second time. The batch keeps its place in the order (rule 9). It keeps the `run_id` of its first copy. A copy from another run does not move the batch. It counts for the run of its first copy. Keep each `batch_id` of an installation. Keep it as long as you keep the data of this installation. This includes the time after you delete the raw batch. Do not use `batch_id` to find duplicate samples.
 4. When you process a batch, process `samples` first, then `deleted`. If an `id` is in `samples` two times, the last sample applies.
 5. Remove each sample whose `id` is in `deleted`. If you do not have the sample, ignore the deletion.
 6. Ignore fields and sample types that you do not know.
@@ -107,14 +107,14 @@ The app sends a `GET` to the URL that the user entered, with the same `Authoriza
 | `batches_stored` | Number of batches that the receiver stored for this run or installation. A batch with the same `batch_id` counts once. |
 | `batches_processed` | Number of these batches that the receiver processed |
 | `batches_pending` | `batches_stored` minus `batches_processed`. A failed batch counts as pending. |
-| `batches_failed` | Number of stored batches that the receiver tried again and again and gave up, and that are not processed. Because of rule 9, this is `0` or `1`. |
+| `batches_failed` | Number of stored batches that the receiver tried again and again and gave up, and that are not processed. Because of rule 9, this is `0` or `1`. It describes the whole queue, in each status request, also in a request with `run_id`. |
 | `samples_saved` | Number of samples that the receiver saved or replaced while it processed |
 | `deletions_applied` | Number of entries in `deleted` that the receiver processed |
 | `samples_unusable` | For each reason, the number of samples that the receiver could not use. A reason is a short code. It never contains a value from the sample. |
 | `last_processed_at` | Time at which the receiver processed the last batch, or `null` if it processed none |
-| `last_error` | A short code for the reason of the failed batch, or `null` if `batches_failed` is `0`. It never contains a value from a sample. |
+| `last_error` | A short code for the reason of the failed batch, or `null` if `batches_failed` is `0`. It describes the whole queue like `batches_failed`. It never contains a value from a sample. |
 
-A run is complete when three things are true: `batches_pending` is `0`, `batches_failed` is `0`, and `batches_stored` is not less than the number of batches that got `200` in this run. If `batches_stored` is less, the receiver lost batches, and the app shows an error. A run that the user stops counts the batches that got `200`. If `batches_failed` is greater than `0`, the queue is stopped and `batches_pending` does not go down. The status contains no health values. For an `installation_id` or a `run_id` that the receiver does not know, all numbers are `0` and `last_processed_at` is `null`. A request without a valid `installation_id`, or with an invalid `run_id`, gets `400`. A wrong token gets `401`. The schema of the reply is [`schema/bodyhook-status-v1.schema.json`](../schema/bodyhook-status-v1.schema.json).
+A run is complete when `batches_pending` is `0` and the queue is not blocked (`batches_failed` is `0`). If `batches_failed` is greater than `0`, the queue is blocked and `batches_pending` does not go down. The app then shows the error and does not wait. This is also true when the failed batch belongs to another run or to another installation. A run that the user stops is complete under the same rule. A run that the app resumes after a stop sends batches that the receiver stored already. These batches count for the run of their first copy, so the resumed run can show fewer batches than it sent. The status contains no health values. For an `installation_id` or a `run_id` that the receiver does not know, all numbers are `0` and `last_processed_at` is `null`. A request without a valid `installation_id`, or with an invalid `run_id`, gets `400`. A wrong token gets `401`. The schema of the reply is [`schema/bodyhook-status-v1.schema.json`](../schema/bodyhook-status-v1.schema.json).
 
 The receiver keeps the numbers of a run as long as it keeps the data of the installation. A restart does not reset them.
 
@@ -122,7 +122,7 @@ The app does not obey redirects on the `GET`, as for the `POST`. It reacts to ea
 
 | Status | Meaning | What the app does |
 |---|---|---|
-| `200` | The status. | It shows "still processing" while `batches_pending` is greater than `0` and `batches_failed` is `0`. If `batches_failed` is greater than `0`, it shows the error. Else it shows the result. |
+| `200` | The status. | It shows "still processing" while `batches_pending` is greater than `0` and `batches_failed` is `0`. If `batches_failed` is greater than `0`, it shows the error, also when `batches_pending` is `0`. Else it shows the result. |
 | `400` | The request is incorrect. | It shows an error of the app. |
 | `401`, `403` | The token is incorrect. | It stops and asks the user for the token. |
 | `404`, `405` | The receiver has no status, for example an older receiver. | It shows that it cannot check the result. |

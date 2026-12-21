@@ -197,3 +197,14 @@ def test_failed_status_is_valid():
 
 def test_status_for_the_totals_has_no_run():
     assert STATUS_VALIDATOR.is_valid(STATUS_EXAMPLE | {"run_id": None})
+
+
+def test_run_behind_a_failed_batch_of_another_run():
+    # The queue is blocked: the run has pending batches, and the failure belongs to the whole queue.
+    blocked = STATUS_EXAMPLE | {"batches_pending": 5, "batches_failed": 1, "last_error": "database_error"}
+    assert STATUS_VALIDATOR.is_valid(blocked)
+
+
+def test_resumed_run_can_have_fewer_batches_than_it_sent():
+    resumed = STATUS_EXAMPLE | {"batches_stored": 0, "batches_processed": 0, "batches_pending": 0}
+    assert STATUS_VALIDATOR.is_valid(resumed)

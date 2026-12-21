@@ -50,7 +50,7 @@ Den Body einer `200`-Antwort ignoriert die App. Unbrauchbare Samples stehen nich
 
 1. Speichere den Batch, bevor du mit `200` antwortest. Die App schickt diese Samples nicht noch einmal. Ein gespeicherter Batch übersteht einen Neustart des Empfängers.
 2. Benutze die `id` des Samples als Schlüssel. Kommt ein Sample mit derselben `id` noch einmal, ersetze das gespeicherte Sample.
-3. Benutze `batch_id` nur, um einen Batch zu erkennen, den du schon gespeichert hast. Eine `batch_id` gilt für eine `installation_id`. Kommt dasselbe Paar noch einmal, antworte mit `200` und speichere den Batch nicht ein zweites Mal. Der Batch behält seinen Platz in der Reihenfolge (Regel 9). Er behält die `run_id` seiner ersten Kopie. Behalte jede `batch_id` einer Installation. Behalte sie so lange, wie du die Daten dieser Installation behältst. Das gilt auch, nachdem du den rohen Batch gelöscht hast. Suche mit `batch_id` nicht nach doppelten Samples.
+3. Benutze `batch_id` nur, um einen Batch zu erkennen, den du schon gespeichert hast. Eine `batch_id` gilt für eine `installation_id`. Kommt dasselbe Paar noch einmal, antworte mit `200` und speichere den Batch nicht ein zweites Mal. Der Batch behält seinen Platz in der Reihenfolge (Regel 9). Er behält die `run_id` seiner ersten Kopie. Eine Kopie aus einem anderen Lauf verschiebt den Batch nicht. Sie zählt für den Lauf ihrer ersten Kopie. Behalte jede `batch_id` einer Installation. Behalte sie so lange, wie du die Daten dieser Installation behältst. Das gilt auch, nachdem du den rohen Batch gelöscht hast. Suche mit `batch_id` nicht nach doppelten Samples.
 4. Verarbeitest du einen Batch, dann zuerst `samples`, dann `deleted`. Steht eine `id` zweimal in `samples`, gilt das letzte Sample.
 5. Entferne jedes Sample, dessen `id` in `deleted` steht. Hast du das Sample nicht, ignoriere die Löschung.
 6. Ignoriere Felder und Sample-Typen, die du nicht kennst.
@@ -107,14 +107,14 @@ Die App schickt ein `GET` an die URL, die der Nutzer eingetragen hat, mit demsel
 | `batches_stored` | Anzahl der Batches, die der Empfänger für diesen Lauf oder diese Installation gespeichert hat. Ein Batch mit derselben `batch_id` zählt einmal. |
 | `batches_processed` | Anzahl dieser Batches, die der Empfänger verarbeitet hat |
 | `batches_pending` | `batches_stored` minus `batches_processed`. Ein fehlgeschlagener Batch zählt als ausstehend. |
-| `batches_failed` | Anzahl der gespeicherten Batches, die der Empfänger immer wieder versucht und aufgegeben hat und die nicht verarbeitet sind. Wegen Regel 9 ist das `0` oder `1`. |
+| `batches_failed` | Anzahl der gespeicherten Batches, die der Empfänger immer wieder versucht und aufgegeben hat und die nicht verarbeitet sind. Wegen Regel 9 ist das `0` oder `1`. Er beschreibt die ganze Warteschlange, in jeder Statusanfrage, auch in einer Anfrage mit `run_id`. |
 | `samples_saved` | Anzahl der Samples, die der Empfänger beim Verarbeiten gespeichert oder ersetzt hat |
 | `deletions_applied` | Anzahl der Einträge in `deleted`, die der Empfänger verarbeitet hat |
 | `samples_unusable` | Für jeden Grund die Anzahl der Samples, die der Empfänger nicht verwenden konnte. Ein Grund ist ein kurzer Code. Er enthält nie einen Wert aus dem Sample. |
 | `last_processed_at` | Zeit, zu der der Empfänger den letzten Batch verarbeitet hat, oder `null`, wenn er noch keinen verarbeitet hat |
-| `last_error` | Ein kurzer Code für den Grund des fehlgeschlagenen Batches, oder `null`, wenn `batches_failed` `0` ist. Er enthält nie einen Wert aus einem Sample. |
+| `last_error` | Ein kurzer Code für den Grund des fehlgeschlagenen Batches, oder `null`, wenn `batches_failed` `0` ist. Er beschreibt wie `batches_failed` die ganze Warteschlange. Er enthält nie einen Wert aus einem Sample. |
 
-Ein Lauf ist fertig, wenn drei Dinge stimmen: `batches_pending` ist `0`, `batches_failed` ist `0`, und `batches_stored` ist nicht kleiner als die Anzahl der Batches, die in diesem Lauf `200` bekommen haben. Ist `batches_stored` kleiner, hat der Empfänger Batches verloren, und die App zeigt einen Fehler. Ein Lauf, den der Nutzer anhält, zählt die Batches, die `200` bekommen haben. Ist `batches_failed` größer als `0`, steht die Warteschlange und `batches_pending` sinkt nicht mehr. Der Status enthält keine Gesundheitswerte. Für eine `installation_id` oder eine `run_id`, die der Empfänger nicht kennt, sind alle Zahlen `0` und `last_processed_at` ist `null`. Eine Anfrage ohne gültige `installation_id` oder mit ungültiger `run_id` bekommt `400`. Ein falscher Token bekommt `401`. Das Schema der Antwort ist [`schema/bodyhook-status-v1.schema.json`](../schema/bodyhook-status-v1.schema.json).
+Ein Lauf ist fertig, wenn `batches_pending` `0` ist und die Warteschlange nicht blockiert ist (`batches_failed` ist `0`). Ist `batches_failed` größer als `0`, ist die Warteschlange blockiert und `batches_pending` sinkt nicht mehr. Die App zeigt dann den Fehler und wartet nicht. Das gilt auch, wenn der fehlgeschlagene Batch zu einem anderen Lauf oder zu einer anderen Installation gehört. Ein Lauf, den der Nutzer anhält, ist nach derselben Regel fertig. Setzt die App einen Lauf nach einem Halt fort, schickt sie Batches, die der Empfänger schon gespeichert hat. Diese Batches zählen für den Lauf ihrer ersten Kopie, der fortgesetzte Lauf kann also weniger Batches zeigen, als er geschickt hat. Der Status enthält keine Gesundheitswerte. Für eine `installation_id` oder eine `run_id`, die der Empfänger nicht kennt, sind alle Zahlen `0` und `last_processed_at` ist `null`. Eine Anfrage ohne gültige `installation_id` oder mit ungültiger `run_id` bekommt `400`. Ein falscher Token bekommt `401`. Das Schema der Antwort ist [`schema/bodyhook-status-v1.schema.json`](../schema/bodyhook-status-v1.schema.json).
 
 Der Empfänger behält die Zahlen eines Laufs, solange er die Daten der Installation behält. Ein Neustart setzt sie nicht zurück.
 
@@ -122,7 +122,7 @@ Die App folgt beim `GET` keinen Weiterleitungen, wie beim `POST`. Auf jede Antwo
 
 | Status | Bedeutung | Was die App tut |
 |---|---|---|
-| `200` | Der Status. | Sie zeigt „wird noch verarbeitet“, solange `batches_pending` größer als `0` ist und `batches_failed` `0` ist. Ist `batches_failed` größer als `0`, zeigt sie den Fehler. Sonst zeigt sie das Ergebnis. |
+| `200` | Der Status. | Sie zeigt „wird noch verarbeitet“, solange `batches_pending` größer als `0` ist und `batches_failed` `0` ist. Ist `batches_failed` größer als `0`, zeigt sie den Fehler, auch wenn `batches_pending` `0` ist. Sonst zeigt sie das Ergebnis. |
 | `400` | Die Anfrage ist falsch. | Sie zeigt einen Fehler der App. |
 | `401`, `403` | Der Token ist falsch. | Sie hält an und fragt den Nutzer nach dem Token. |
 | `404`, `405` | Der Empfänger hat keinen Status, zum Beispiel ein älterer Empfänger. | Sie zeigt, dass sie das Ergebnis nicht prüfen kann. |
