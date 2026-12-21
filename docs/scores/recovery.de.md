@@ -33,6 +33,7 @@ RMSSD ist die Wurzel aus dem Mittel der quadrierten Unterschiede zwischen aufein
 - Der Coach berechnet keinen Abstand über eine Lücke in der Aufzeichnung. Das ist eine Regel des [Datenformats](../format.de.md).
 - Er entfernt einen Abstand, der kleiner als 300 ms oder größer als 2000 ms ist. Vermerk: Konvention.
 - Er entfernt einen Abstand, der sich um mehr als 20 % vom Abstand davor unterscheidet. Vermerk: Konvention. Eine Studie benutzte dieselbe Schwelle (Ribeiro 2018). Es gibt ein veröffentlichtes Verfahren mit einer Schwelle, die sich mit der Zeit ändert (Lipponen 2019). Das Projekt benutzt es in dieser Version nicht.
+- Vorgeschlagen: Der Coach vergleicht jeden Abstand mit dem Abstand, den die Uhr davor aufgezeichnet hat. Das gilt auch, wenn der Filter diesen Abstand entfernt hat. Der Unterschied zweier Abstände zählt nur, wenn beide Abstände bleiben und direkt aufeinander folgen.
 
 Eine Uhr zeichnet eine Serie von ungefähr 60 Sekunden auf. Bei Aufzeichnungen in Ruhe stimmte RMSSD aus 60 Sekunden bei 23 Sportlern mit RMSSD aus 5 Minuten überein (Esco 2014). Für 60-Sekunden-Aufzeichnungen zu zufälligen Zeiten im Schlaf hat das Projekt keine Studie gefunden. Die Herzfrequenzvariabilität ändert sich mit der Schlafphase (Bonnet 1997), deshalb ist eine einzelne Serie nicht genau.
 
@@ -42,11 +43,15 @@ Der Nachtwert ist das Mittel des natürlichen Logarithmus von RMSSD aller Serien
 
 Vermerk: Der Logarithmus hat eine Quelle (Plews 2012). Das Minimum von 2 Serien ist eine Konvention.
 
+Vorgeschlagen: Der Coach benutzt die Herzschlagserien aller Quellen. Offene Frage: nur die Quelle des Hauptschlafs benutzen?
+
 ### 3. Schlafpuls
 
 Der Schlafpuls ist das Mittel aller `heart_rate`-Samples im Hauptschlaf. Eine Nacht braucht mindestens 30 Samples.
 
 Vermerk: Konvention.
+
+Vorgeschlagen: Der Coach benutzt die `heart_rate`-Samples aller Quellen. Offene Frage: nur die Quelle des Hauptschlafs benutzen?
 
 ### 4. Mittel über 7 Nächte
 
@@ -60,6 +65,8 @@ Der Normalbereich ist das Mittel der Baseline plus und minus 0,5 Standardabweich
 
 Vermerk: Quelle für die 4 Wochen, das Mittel über 7 Tage und die 0,5 Standardabweichungen (Vesterinen 2016; Javaloyes 2019, nach Manresa-Rocamora 2021). Diese Studien benutzten einen festen Zeitraum von 4 Wochen und berechneten ihn während der Studie einmal neu. Der Coach verschiebt den Zeitraum jeden Tag. Vesterinen 2016 benutzte RMSSD ohne Logarithmus, aus einer Aufzeichnung von 4 Minuten am Morgen. Welche der beiden Arten besser ist, ist nicht bekannt (Manresa-Rocamora 2021). Das Minimum von 14 Nächten ist eine Konvention.
 
+Vorgeschlagen: Die Standardabweichung ist die Standardabweichung der Stichprobe (n − 1).
+
 ### 6. Einordnung
 
 Der Coach gibt eine Einordnung für RMSSD und eine für den Schlafpuls: unter, im oder über dem Normalbereich.
@@ -70,6 +77,8 @@ Der Coach gibt eine Einordnung für RMSSD und eine für den Schlafpuls: unter, i
 2. Beim Schlafpuls dreht der Coach das Vorzeichen von z um. Ein niedrigerer Schlafpuls gibt eine höhere Zahl.
 3. Der Coach berechnet das Mittel der beiden z-Werte. Fehlt ein Messwert, benutzt er den anderen und fügt einen Grund-Code hinzu.
 4. Zahl = 50 + 50 × z, mindestens 0 und höchstens 100.
+
+Vorgeschlagen: Ist die Standardabweichung der Baseline 0, hat der Messwert keinen z-Wert und gehört nicht zur Zahl.
 
 Vermerk: Konvention. 50 ist der Normalwert des Nutzers. Eine Standardabweichung der Baseline sind 50 Punkte, der Normalbereich eines Messwerts reicht also von 25 bis 75. Das Mittel über 7 Nächte schwankt weniger als der Wert einer Nacht. Mit weniger Punkten pro Standardabweichung bleibt die Zahl in fast jeder Woche nahe bei 50. Die Zahl kann von den beiden Einordnungen abweichen, weil sie das Mittel der beiden z-Werte benutzt. Die beiden Messwerte haben gleiches Gewicht, weil keine Studie ein Gewicht nennt.
 
@@ -87,6 +96,8 @@ Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen e
 | Weniger als 5 Nächte mit einem Wert in den letzten 7 Nächten | Keine Einordnung, keine Zahl | `too_few_nights` |
 | Keine Herzschlagserie, Herzfrequenz ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
 | Kein Hauptschlaf an dem Tag | Kein Ergebnis für den Tag | `no_sleep` |
+| Vorgeschlagen: kein Schlafpuls in 35 Nächten, Herzschlagserien sind da | Zahl nur aus RMSSD | `no_heart_rate` |
+| Vorgeschlagen: Die Standardabweichung der Baseline ist 0 | Der Messwert hat keinen z-Wert und gehört nicht zur Zahl. Gibt kein anderer Messwert einen z-Wert: keine Zahl. | `no_baseline_variation` |
 
 Bei `no_baseline` sagt der Coach, wie viele Nächte da sind und wie viele er braucht.
 

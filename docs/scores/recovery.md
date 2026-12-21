@@ -33,6 +33,7 @@ RMSSD is the root mean square of the differences between successive intervals of
 - The coach calculates no interval across a gap in the recording. This is a rule of the [data format](../format.md).
 - It removes an interval that is less than 300 ms or more than 2000 ms. Mark: Convention.
 - It removes an interval that is more than 20 % different from the interval before it. Mark: Convention. One study used the same threshold (Ribeiro 2018). A published method with a threshold that changes with time is available (Lipponen 2019). The project does not use it in this version.
+- Proposed: the coach compares each interval with the interval that the watch recorded before it. It does this also if the filter removed that interval. The difference of two intervals counts only if both intervals stay and are adjacent.
 
 A watch records a series of approximately 60 seconds. For recordings at rest, RMSSD from 60 seconds agreed with RMSSD from 5 minutes in 23 athletes (Esco 2014). The project found no study for 60-second recordings at random times during sleep. Heart rate variability changes with the sleep stage (Bonnet 1997), so one series is not accurate.
 
@@ -42,11 +43,15 @@ The night value is the mean of the natural logarithm of RMSSD of all series in t
 
 Mark: the logarithm has a source (Plews 2012). The minimum of 2 series is a convention.
 
+Proposed: the coach uses the heartbeat series of all sources. Open question: use only the source of the main sleep?
+
 ### 3. Sleeping heart rate
 
 The sleeping heart rate is the mean of all `heart_rate` samples in the main sleep. A night needs a minimum of 30 samples.
 
 Mark: Convention.
+
+Proposed: the coach uses the `heart_rate` samples of all sources. Open question: use only the source of the main sleep?
 
 ### 4. Mean of 7 nights
 
@@ -60,6 +65,8 @@ The normal range is the mean of the baseline plus and minus 0.5 standard deviati
 
 Mark: Source for the 4 weeks, the mean of 7 days and the 0.5 standard deviations (Vesterinen 2016; Javaloyes 2019, as reported in Manresa-Rocamora 2021). These studies used a fixed period of 4 weeks and calculated it again one time during the study. The coach moves the period each day. Vesterinen 2016 used RMSSD without the logarithm, from a recording of 4 minutes in the morning. It is not known which of the two is better (Manresa-Rocamora 2021). The minimum of 14 nights is a convention.
 
+Proposed: the standard deviation is the sample standard deviation (n − 1).
+
 ### 6. Rating
 
 The coach gives one rating for RMSSD and one for the sleeping heart rate: below, in or above the normal range.
@@ -70,6 +77,8 @@ The coach gives one rating for RMSSD and one for the sleeping heart rate: below,
 2. For the sleeping heart rate, the coach changes the sign of z. A lower sleeping heart rate gives a higher number.
 3. The coach calculates the mean of the two z values. If one measurement is missing, it uses the other measurement and adds a reason code.
 4. Number = 50 + 50 × z, with a minimum of 0 and a maximum of 100.
+
+Proposed: if the standard deviation of the baseline is 0, the measurement has no z value and is not part of the number.
 
 Mark: Convention. 50 is the normal value of the user. One standard deviation of the baseline is 50 points, so the normal range of one measurement is from 25 to 75. The mean of 7 nights changes less than the value of one night. With fewer points for each standard deviation, the number stays near 50 in almost every week. The number can be different from the two ratings, because it uses the mean of the two z values. The two measurements have equal weight because no study gives a weight.
 
@@ -87,6 +96,8 @@ Mark: studies support a change from the personal baseline as a sign of illness (
 | Less than 5 nights with a value in the last 7 nights | No rating, no number | `too_few_nights` |
 | No heartbeat series, heart rate is available | Number from the sleeping heart rate only | `no_heartbeat_series` |
 | No main sleep on the day | No result for the day | `no_sleep` |
+| Proposed: no sleeping heart rate in 35 nights, heartbeat series are available | Number from the RMSSD only | `no_heart_rate` |
+| Proposed: the standard deviation of the baseline is 0 | The measurement has no z value and is not part of the number. If no other measurement gives a z value: no number. | `no_baseline_variation` |
 
 With `no_baseline`, the coach says how many nights are available and how many it needs.
 
