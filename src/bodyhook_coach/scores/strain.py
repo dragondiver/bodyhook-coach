@@ -56,7 +56,9 @@ class Workout:
     end: datetime
     activity: str
     time_zone: str | None = None
-    source: Source | None = None  # workouts of the same source never replace each other
+    # Workouts of the same source never replace each other. `None` is its own source. The reader
+    # always sets a `Source`.
+    source: Source | None = None
 
 
 @dataclass(frozen=True)
@@ -130,7 +132,7 @@ class StrainResult:
 def max_heart_rate(profile_max: float | None, year_of_birth: int | None, day: date) -> MaxHeartRate | None:
     """Step 1. The value of the profile, else 208 - 0.7 x age (an estimate), else None.
 
-    Proposed: the age is the year of `day` minus the year of birth. The data holds no date of
+    Convention (docs/scores/strain.md, step 1): the age is the year of `day` minus the year of birth. The data holds no date of
     birth. The value never rises from a workout.
     """
     if profile_max is not None:
@@ -160,7 +162,7 @@ def resting_heart_rate(
 def sex_coefficients(sex: str | None) -> tuple[float, float] | None:
     """The factor and the exponent of the formula for the sex of the profile.
 
-    The user has not decided what the coach does without a sex. For now it gives no strain number
+    Convention (docs/scores/strain.md, step 3): without a sex the coach gives no strain number
     and the reason `no_sex`: the coach does not assume a sex. If the decision changes, it changes
     here and nowhere else.
     """
@@ -195,7 +197,7 @@ def trimp(
     """The TRIMP of one workout. `values` come from `heart_rate_values`.
 
     The time of a value is the time to the next value, at most 5 minutes. The last value runs to
-    the end of the workout (proposed: the document does not say). The fraction of the heart rate
+    the end of the workout (convention, docs/scores/strain.md, step 3). The fraction of the heart rate
     reserve has a minimum of 0 and a maximum of 1.
     """
     factor, exponent = coefficients
@@ -288,7 +290,7 @@ def _day(
         (w for w in workouts if workout_day(w.workout.start, w.workout.time_zone, default_time_zone) == day),
         key=lambda w: w.workout.start,
     )
-    if not today:  # Proposed: a day without a workout needs no profile value. Strain is 0.
+    if not today:  # Convention (docs/scores/strain.md, step 4): a day without a workout needs no profile value. Strain is 0.
         return _Day(0.0, (), (), None, None)
     maximum = max_heart_rate(profile_max, year_of_birth, day)
     resting = resting_heart_rate(nights, day, profile_resting)
@@ -323,7 +325,7 @@ def _day(
         )
     if ready and any(load.heart_rate_values == 0 for load in loads):
         reasons.append(WORKOUT_WITHOUT_HEART_RATE)  # the day is incomplete; the number stays
-    # Proposed: if no workout of the day has a heart rate, there is no value, not a 0.
+    # Convention (docs/scores/strain.md, step 4): if no workout of the day has a heart rate, there is no value, not a 0.
     value = total if ready and with_heart_rate else None
     return _Day(value, tuple(reasons), tuple(loads), maximum, resting)
 

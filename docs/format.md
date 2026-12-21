@@ -240,7 +240,7 @@ Apple Health has no link between a series and an `hrv_sdnn` sample. Use the time
 
 Each sample is one part of a night. `stage` is one of these values: `in_bed`, `awake`, `asleep_unspecified`, `asleep_core`, `asleep_deep`, `asleep_rem`.
 
-An iPhone and a watch can write samples for the same night. These samples can overlap, so do not add all durations. Select one source for each night.
+An iPhone and a watch can write samples for the same night. These samples can overlap, so do not add all durations. Build the blocks for each source. Where blocks of two sources overlap, use one of them (rule: [scores overview](scores/README.md#main-sleep)).
 
 ### Workouts
 

@@ -240,7 +240,7 @@ Apple Health verknüpft eine Serie nicht mit einem `hrv_sdnn`-Sample. Benutze di
 
 Jedes Sample ist ein Abschnitt einer Nacht. `stage` hat einen dieser Werte: `in_bed`, `awake`, `asleep_unspecified`, `asleep_core`, `asleep_deep`, `asleep_rem`.
 
-iPhone und Watch können Samples für dieselbe Nacht schreiben. Diese Samples können sich überschneiden, zähl also nicht alle Zeiten zusammen. Wähle für jede Nacht eine Quelle.
+iPhone und Watch können Samples für dieselbe Nacht schreiben. Diese Samples können sich überschneiden, zähl also nicht alle Zeiten zusammen. Bilde die Blöcke für jede Quelle einzeln. Wo sich Blöcke zweier Quellen überlappen, nimm einen davon (Regel: [Übersicht der Scores](scores/README.de.md#hauptschlaf)).
 
 ### Workouts
 

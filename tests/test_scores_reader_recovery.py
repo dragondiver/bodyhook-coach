@@ -407,3 +407,21 @@ def test_a_phone_night_is_the_main_sleep_and_has_no_hrv_value_even_if_a_watch_na
     result = read_recovery(store, DAY, BERLIN)
     assert result.hrv.night_count == 0 and result.hrv.night_value is None
     assert result.heart_rate.night_count == 30 and result.heart_rate.night_value == pytest.approx(55.0)
+    assert result.reason == "no_baseline"  # one night only
+
+
+def test_phone_nights_only_give_the_reason_no_heartbeat_series_and_a_number_from_the_heart_rate(settings):
+    store = Store(settings.db_path)
+    plan: list[Usable] = []
+    for n in range(35):
+        d = DAY - timedelta(days=n)
+        start = at(d - timedelta(days=1), 22)
+        plan.append(
+            usable("sleep", start, at(d, 5), stage="asleep_unspecified", time_zone=BERLIN, source=PHONE)
+        )
+        plan += phone_vitals(d, 60.0 + 3.0 * PATTERN[n - 7] if n >= 7 else 58.5, with_series=False)
+    store.save(Plan(usable=plan))
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.hrv.night_count == 0 and result.hrv.night_value is None
+    assert result.reason == "no_heartbeat_series"
+    assert result.number is not None
