@@ -7,7 +7,7 @@ The reader (reader.py) loads the samples. This module only calculates.
 import math
 import statistics
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 
@@ -86,6 +86,9 @@ class Measurement:
     rating: str | None  # below, in or above the normal range
     z: float | None  # as in step 7, without the change of the sign for the heart rate
     reason: str | None  # why this measurement is not in the number
+    night_count: int = 0  # of the day: series with an RMSSD (HRV) or heart rate samples (heart rate)
+    # Of the day, HRV only: exp of the mean of ln RMSSD, so the geometric mean of the RMSSD values.
+    night_value_ms: float | None = None
 
 
 @dataclass(frozen=True)
@@ -103,11 +106,14 @@ class RecoveryResult:
     formula_version: str
     number: float | None
     reason: str | None
-    hrv: Measurement  # mean of ln RMSSD (RMSSD in ms)
+    hrv: Measurement  # mean of ln RMSSD (RMSSD in ms); `night_value_ms` is in ms
     heart_rate: Measurement  # sleeping heart rate in count/min
     hints: tuple[Hint, ...]
     min_week_nights: int = MIN_WEEK_NIGHTS
     min_baseline_nights: int = MIN_BASELINE_NIGHTS
+    skipped_samples: int = (
+        0  # rows of heart rate, series, respiratory rate and temperature that the reader could not use
+    )
 
 
 # --- Step 1 --------------------------------------------------------------------------------------
@@ -149,9 +155,13 @@ def _inside(start: datetime, night: NightData) -> bool:
     return night.start <= start < night.end
 
 
+def _night_ln_rmssd(night: NightData) -> list[float]:
+    return [math.log(r) for s in night.series if _inside(s.start, night) and (r := rmssd(s)) is not None]
+
+
 def night_hrv(night: NightData) -> float | None:
     """Step 2: the mean of ln RMSSD of the series in the main sleep. At least 2 series."""
-    values = [math.log(r) for s in night.series if _inside(s.start, night) and (r := rmssd(s)) is not None]
+    values = _night_ln_rmssd(night)
     return statistics.fmean(values) if len(values) >= MIN_SERIES else None
 
 
@@ -270,6 +280,12 @@ def recovery(day: date, nights: Mapping[date, NightData | None]) -> RecoveryResu
     if today is None:
         return RecoveryResult(day, RECOVERY_FORMULA_VERSION, None, NO_SLEEP, hrv, heart_rate, ())
 
+    hrv = replace(
+        hrv,
+        night_count=len(_night_ln_rmssd(today)),
+        night_value_ms=math.exp(hrv.night_value) if hrv.night_value is not None else None,
+    )
+    heart_rate = replace(heart_rate, night_count=sum(1 for r in today.heart_rates if _inside(r.start, today)))
     hints = tuple(
         h
         for h in (
@@ -285,14 +301,20 @@ def recovery(day: date, nights: Mapping[date, NightData | None]) -> RecoveryResu
         return RecoveryResult(
             day, RECOVERY_FORMULA_VERSION, None, _no_number_reason(hrv, heart_rate), hrv, heart_rate, hints
         )
+    # The result has a reason only if a measurement does not exist at all: no night in 35 days has
+    # a value. If a measurement exists and is out for another cause, its own `reason` says why.
     reason = None
-    if hrv.z is None:
+    if hrv.z is None and _has_no_value(hrv):
         reason = NO_HEARTBEAT_SERIES
-    elif heart_rate.z is None:
+    elif heart_rate.z is None and _has_no_value(heart_rate):
         reason = NO_HEART_RATE
     return RecoveryResult(
         day, RECOVERY_FORMULA_VERSION, number_from(z_values), reason, hrv, heart_rate, hints
     )
+
+
+def _has_no_value(m: Measurement) -> bool:
+    return m.nights_7 + m.baseline_nights == 0
 
 
 def _no_number_reason(a: Measurement, b: Measurement) -> str:
@@ -302,6 +324,4 @@ def _no_number_reason(a: Measurement, b: Measurement) -> str:
         return NO_BASELINE
     if TOO_FEW_NIGHTS in reasons:
         return TOO_FEW_NIGHTS
-    if NO_BASELINE_VARIATION in reasons:
-        return NO_BASELINE_VARIATION
-    return NO_BASELINE
+    return NO_BASELINE_VARIATION  # the only cause left: a measurement with a baseline but SD 0

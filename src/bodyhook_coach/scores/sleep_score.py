@@ -126,7 +126,7 @@ def regularity(days: Sequence[SleepDay], day: date) -> tuple[float | None, int]:
 def number_without_awake_samples(sleep: MainSleep) -> str | None:
     """The rule for a source that writes no `awake` samples: `no_awake_samples` and no number.
 
-    The table "Missing data" in docs/scores/sleep.md says this. Florian has not confirmed it
+    The table "Missing data" in docs/scores/sleep.md says this. The user has not confirmed it
     yet. If it changes, it changes here and nowhere else.
     """
     return None if sleep.has_awake_samples else NO_AWAKE_SAMPLES

@@ -84,6 +84,7 @@ Es gibt veröffentlichte Schwellen. Bei Erwachsenen zeigen 21 bis 30 % REM-Schla
 | Quelle ohne Phasen (nur `asleep_unspecified`) | Die Phasen fehlen, die Zahl bleibt | `no_stages` |
 | Quelle ohne `awake`-Samples | Nur die Dauer, keine Effizienz, keine Zahl | `no_awake_samples` |
 | Weniger als 5 Nächte in den letzten 7 Nächten | Zahl ohne Regelmäßigkeit | `no_regularity` |
+| Vorgeschlagen: Der Hauptschlaf kann vor den geladenen Samples beginnen (`truncated`) | Die Teile, keine Zahl | `sleep_truncated` |
 
 Der Coach kann die Zahl ab der ersten Nacht berechnen.
 

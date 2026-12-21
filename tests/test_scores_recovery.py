@@ -376,7 +376,7 @@ def test_a_baseline_without_variation_gives_no_z():
     assert result.hrv.z is None and result.hrv.reason == "no_baseline_variation"
     assert result.hrv.rating == "above"  # the range is one point
     assert result.number == pytest.approx(87.5)
-    assert result.reason == "no_heartbeat_series"
+    assert result.reason is None  # the HRV exists, its own reason says why it is out
     # Both without variation: no number.
     flat = values(DAY, 60.0, 0.0, 58.5)
     both_flat = recovery(DAY, {d: night(d, ln_rmssd=hrv_v[d], heart_rate=flat[d]) for d in hrv_v})
@@ -433,3 +433,53 @@ def test_hints_do_not_change_the_number():
 def test_no_hint_without_a_baseline_of_14_nights():
     assert recovery(DAY, hint_nights(DAY, respiratory=18.0, base_nights=13)).hints == ()
     assert len(recovery(DAY, hint_nights(DAY, respiratory=18.0, base_nights=14)).hints) == 1
+
+
+def test_the_result_reason_names_a_missing_measurement_only_if_it_does_not_exist():
+    # HRV: 13 baseline nights, so it is out. It exists, so the result has no reason of its own.
+    hrv_v = values(DAY, 4.6, 0.3, 4.65, base_nights=13)
+    hr_v = values(DAY, 60.0, 3.0, 58.5)
+    result = recovery(DAY, {d: night(d, ln_rmssd=hrv_v.get(d), heart_rate=hr_v[d]) for d in hr_v})
+    assert result.number == pytest.approx(87.5)
+    assert (result.reason, result.hrv.reason) == (None, "no_baseline")
+    # The same with the heart rate: only 4 nights in the week.
+    hr_v = values(DAY, 60.0, 3.0, 58.5, week_nights=4)
+    hrv_v = values(DAY, 4.6, 0.3, 4.65)
+    result = recovery(DAY, {d: night(d, ln_rmssd=hrv_v[d], heart_rate=hr_v.get(d)) for d in hrv_v})
+    assert result.number == pytest.approx(62.5)
+    assert (result.reason, result.heart_rate.reason) == (None, "too_few_nights")
+    # No series in 35 days: the HRV does not exist.
+    nights = {d: night(d, heart_rate=h) for d, h in values(DAY, 60.0, 3.0, 58.5).items()}
+    assert recovery(DAY, nights).reason == "no_heartbeat_series"
+    # No heart rate in 35 days.
+    nights = {d: night(d, ln_rmssd=v) for d, v in values(DAY, 4.6, 0.3, 4.65).items()}
+    assert recovery(DAY, nights).reason == "no_heart_rate"
+
+
+def test_both_out_reasons():
+    # One measurement has a baseline but SD 0, the other has no baseline: the cause that is left
+    # is the SD.
+    hrv_v = values(DAY, 4.6, 0.0, 4.65)
+    hr_v = values(DAY, 60.0, 3.0, 58.5, base_nights=13)
+    result = recovery(DAY, {d: night(d, ln_rmssd=hrv_v[d], heart_rate=hr_v.get(d)) for d in hrv_v})
+    assert (result.number, result.reason) == (None, "no_baseline_variation")
+
+
+def test_the_night_of_the_day_gives_counts_and_rmssd_in_ms():
+    # Two series with RMSSD 10 and 100: ln mean 1.5 ln 10, exp = sqrt(1000) = 31.62 ms (geometric mean).
+    n = night(DAY, heart_rate=60.0)
+    two = NightData(
+        n.start,
+        n.end,
+        [
+            series(alternating(10), start=n.start + timedelta(hours=1)),
+            series(alternating(100), start=n.start + timedelta(hours=2)),
+        ],
+        n.heart_rates,
+    )
+    nights = {d: night(d, ln_rmssd=4.6, heart_rate=60.0) for d in week_days(DAY)[1:]} | {DAY: two}
+    result = recovery(DAY, nights)
+    assert result.hrv.night_count == 2
+    assert result.hrv.night_value_ms == pytest.approx(1000**0.5)
+    assert result.heart_rate.night_count == 30
+    assert result.heart_rate.night_value_ms is None

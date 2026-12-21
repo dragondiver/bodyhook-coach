@@ -84,6 +84,7 @@ Published thresholds are available. For adults, 21 to 30 % REM sleep and 16 to 2
 | Source without stages (`asleep_unspecified` only) | Stages are missing, the number stays | `no_stages` |
 | Source without `awake` samples | Duration only, no efficiency, no number | `no_awake_samples` |
 | Less than 5 nights in the last 7 nights | Number without regularity | `no_regularity` |
+| Proposed: the main sleep can start before the loaded samples (`truncated`) | The parts, no number | `sleep_truncated` |
 
 The coach can calculate the number from the first night.
 

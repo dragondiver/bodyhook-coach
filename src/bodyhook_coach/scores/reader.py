@@ -1,6 +1,8 @@
 """Reads sleep samples from the store, read-only, and hands them to the pure functions."""
 
 import json
+import math
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 from ..store import Store
@@ -75,26 +77,60 @@ def read_sleep_days(store: Store, first_day: date, last_day: date, default_time_
     )
 
 
+def _number(value) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def parse_series(raw: str) -> HeartbeatSeries | None:
     data = json.loads(raw)
     if "beats" not in data:
         return None
-    return HeartbeatSeries(parse_time(data["start"]), tuple(data["beats"]), tuple(data.get("gaps", ())))
+    beats, gaps = data["beats"], data.get("gaps", [])
+    if not all(_number(b) for b in beats) or not all(isinstance(g, int) for g in gaps):
+        raise ValueError("beats or gaps are not usable")
+    return HeartbeatSeries(parse_time(data["start"]), tuple(beats), tuple(gaps))
 
 
 def parse_reading(raw: str) -> Reading | None:
     data = json.loads(raw)
     if "value" not in data:
         return None
+    if not _number(data["value"]):  # also NaN and infinity
+        raise ValueError("value is not a finite number")
     return Reading(parse_time(data["start"]), parse_time(data["end"]), data["value"])
 
 
-def _load(store: Store, sample_type: str, start: datetime, end: datetime, parse, floor: timedelta) -> list:
+def _load(
+    store: Store,
+    sample_type: str,
+    start: datetime,
+    end: datetime,
+    parse,
+    floor: timedelta,
+    skipped: list[int],
+) -> list:
+    """The parsed samples. A row that cannot be parsed is skipped and counted in `skipped[0]`. The
+    count has no content of the row."""
     start = start - QUERY_SLACK
     rows = store.samples_overlapping(
         sample_type, format_time(start), format_time(end), format_time(start - floor)
     )
-    return [s for s in map(parse, rows) if s is not None]
+    result = []
+    for raw in rows:
+        try:
+            sample = parse(raw)
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            OverflowError,
+        ):  # JSONDecodeError is a ValueError
+            skipped[0] += 1
+            continue
+        if sample is not None:
+            result.append(sample)
+    return result
 
 
 def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryResult:
@@ -109,11 +145,14 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
     if not sleeps:
         return recovery(day, {})
     # Both types are small: a few values for each night, so one query covers all nights.
+    skipped = [0]  # rows that could not be read
     span_start = min(s.start for s in sleeps.values())
     span_end = max(s.end for s in sleeps.values())
-    respiratory = _load(store, "respiratory_rate", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH)
+    respiratory = _load(
+        store, "respiratory_rate", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH, skipped
+    )
     temperature = _load(
-        store, "sleeping_wrist_temperature", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH
+        store, "sleeping_wrist_temperature", span_start, span_end, parse_reading, MAX_SAMPLE_LENGTH, skipped
     )
     nights = {}
     for d, sleep in sleeps.items():
@@ -121,15 +160,21 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
             start=sleep.start,
             end=sleep.end,
             series=_load(
-                store, "heartbeat_series", sleep.start, sleep.end, parse_series, MAX_VITAL_SAMPLE_LENGTH
+                store,
+                "heartbeat_series",
+                sleep.start,
+                sleep.end,
+                parse_series,
+                MAX_VITAL_SAMPLE_LENGTH,
+                skipped,
             ),
             heart_rates=_load(
-                store, "heart_rate", sleep.start, sleep.end, parse_reading, MAX_VITAL_SAMPLE_LENGTH
+                store, "heart_rate", sleep.start, sleep.end, parse_reading, MAX_VITAL_SAMPLE_LENGTH, skipped
             ),
             respiratory_rates=[r for r in respiratory if r.start < sleep.end and r.end >= sleep.start],
             wrist_temperatures=[r for r in temperature if r.start < sleep.end and r.end >= sleep.start],
         )
-    return recovery(day, nights)
+    return replace(recovery(day, nights), skipped_samples=skipped[0])
 
 
 def read_sleep_score(

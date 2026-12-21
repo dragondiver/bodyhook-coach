@@ -211,3 +211,41 @@ def test_sleep_score_without_awake_samples_from_the_store(settings):
     assert score.number is None
     assert score.reasons == ("no_awake_samples", "no_regularity", "no_stages")
     assert score.duration_part == 100.0
+
+
+def test_a_bad_row_is_skipped_and_counted(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    start = at(DAY - timedelta(days=1), 22)
+    bad = [
+        usable("heart_rate", start + timedelta(minutes=1), start + timedelta(minutes=1), value="fast"),
+        usable(
+            "heart_rate", start + timedelta(minutes=2), start + timedelta(minutes=2), value=1e999
+        ),  # infinity
+        usable(
+            "heartbeat_series",
+            start + timedelta(minutes=3),
+            start + timedelta(minutes=4),
+            beats=[0.0, "x"],
+            gaps=[],
+        ),
+        usable("respiratory_rate", start + timedelta(minutes=3), start + timedelta(minutes=4), value=None),
+    ]
+    store.save(Plan(usable=bad))
+    # A row with a start that is not a time.
+    broken = json.dumps({"id": "x", "type": "heart_rate", "start": "no", "end": "no", "value": 60})
+    store._db.execute(
+        'INSERT INTO samples (id, type, start, "end", sample, received_at) VALUES (?, ?, ?, ?, ?, ?)',
+        (
+            "bad-row",
+            "heart_rate",
+            format_time(start + timedelta(minutes=5)),
+            format_time(start + timedelta(minutes=6)),
+            broken,
+            "x",
+        ),
+    )
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.skipped_samples == 5  # "fast", infinity, "x", a null value and the broken time
+    assert result.number == pytest.approx(75.0)  # the rest is read: one bad row does not stop the range
+    assert result.heart_rate.night_count == 30
