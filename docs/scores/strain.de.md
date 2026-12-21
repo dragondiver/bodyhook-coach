@@ -33,7 +33,7 @@ Der Coach benutzt den mittleren Schlafpuls der Baseline (siehe [Recovery](recove
 
 Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten, die die Formel drucken, sagen nicht, wie er im Alltag zu messen ist. Der Coach berechnet den Schlafpuls aus den Herzfrequenz-Samples, der Wert ändert sich deshalb nicht, wenn der Nutzer das Gerät wechselt. Der Schlafpuls ist nicht derselbe Wert wie der Ruhepuls einer wachen Person. Der Unterschied ist an jedem Tag gleich, der Vergleich von Tagen bleibt deshalb richtig.
 
-Vorgeschlagen: Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples, wie bei Recovery.
+Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples der Quelle ihres Hauptschlafs, wie bei Recovery. Die `heart_rate`-Samples im Workout (Schritt 3) werden nicht gefiltert: Sie kommen von allen Quellen.
 
 ### 3. Trainingsimpuls eines Workouts
 

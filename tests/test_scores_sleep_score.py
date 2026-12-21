@@ -35,6 +35,7 @@ def main(
     hours: float = 8.0,
     efficiency: float | None = 0.9,
     has_awake: bool = True,
+    can_measure_awake: bool | None = None,
     truncated: bool = False,
     stages: dict[str, float] | None = None,
 ) -> MainSleep:
@@ -54,6 +55,7 @@ def main(
         awake_after_onset_s=0.0,
         efficiency=efficiency,
         has_awake_samples=has_awake,
+        can_measure_awake=has_awake if can_measure_awake is None else can_measure_awake,
         time_zone=BERLIN,
         truncated=truncated,
         long_awakenings=0,
@@ -62,7 +64,7 @@ def main(
 
 
 def sleep_day(day: date, sleep: MainSleep | None) -> SleepDay:
-    return SleepDay(day, "sleep-measurements-1", sleep, (), None if sleep else "no_sleep")
+    return SleepDay(day, "sleep-measurements-2", sleep, (), None if sleep else "no_sleep")
 
 
 def week(onsets: dict[int, tuple[int, int]], **kwargs) -> list[SleepDay]:
@@ -227,8 +229,8 @@ def test_duration_below_target_lowers_the_number():
 # --- Missing data --------------------------------------------------------------------------------
 
 
-def test_a_night_without_awake_samples_has_no_number():
-    days = week({n: (23, 0) for n in range(7)}, efficiency=None, has_awake=False)
+def test_a_night_from_a_source_that_cannot_find_the_time_awake_has_no_number():
+    days = week({n: (23, 0) for n in range(7)}, efficiency=None, has_awake=False, can_measure_awake=False)
     score = sleep_score(days, DAY)
     assert score.number is None
     assert "no_awake_samples" in score.reasons
@@ -238,11 +240,50 @@ def test_a_night_without_awake_samples_has_no_number():
 
 
 def test_the_rule_for_a_source_without_awake_samples_is_in_one_place():
-    assert (
-        number_without_awake_samples(main(local(DAY, 0), efficiency=None, has_awake=False))
-        == "no_awake_samples"
-    )
+    cannot = main(local(DAY, 0), efficiency=None, has_awake=False, can_measure_awake=False)
+    assert number_without_awake_samples(cannot) == "no_awake_samples"
     assert number_without_awake_samples(main(local(DAY, 0))) is None
+    # Stages without `awake` samples: the source can find the time awake.
+    with_stages = main(local(DAY, 0), efficiency=1.0, has_awake=False, can_measure_awake=True)
+    assert number_without_awake_samples(with_stages) is None
+
+
+def nights_from_samples(core_minutes: int, stage: str, awake_minutes: int = 0) -> list:
+    from bodyhook_coach.scores.sleep import SleepSample, sleep_days
+
+    samples = []
+    for back in range(7):
+        start = local(DAY - timedelta(days=back + 1), 23)  # the same onset each night: regularity 0
+        samples.append(SleepSample(start, start + timedelta(minutes=core_minutes), stage, SOURCE))
+        if awake_minutes:
+            end = start + timedelta(minutes=core_minutes)
+            samples.append(SleepSample(end, end + timedelta(minutes=awake_minutes), "awake", SOURCE))
+    return sleep_days(samples, DAY - timedelta(days=6), DAY, BERLIN)
+
+
+def test_a_night_with_stages_and_no_awake_sample_gets_its_number_from_the_samples():
+    # 6 h core, no awake sample: duration part 100 * 6 / 7, efficiency 1.0 so part 100, regularity SD 0
+    # so part 100. Number = 0.5 * 600 / 7 + 0.3 * 100 + 0.2 * 100.
+    score = sleep_score(nights_from_samples(360, "asleep_core"), DAY)
+    assert score.number == pytest.approx(0.5 * 600 / 7 + 30 + 20)
+    assert score.efficiency_part == 100.0
+    assert "no_awake_samples" not in score.reasons
+
+
+def test_a_night_with_only_unspecified_and_no_awake_sample_has_no_number_from_the_samples():
+    score = sleep_score(nights_from_samples(360, "asleep_unspecified"), DAY)
+    assert score.number is None
+    assert "no_awake_samples" in score.reasons
+    assert score.efficiency_part is None
+    assert score.duration_part == pytest.approx(600 / 7)
+    assert score.regularity_part == 100.0
+
+
+def test_a_night_with_awake_samples_is_unchanged():
+    # 6 h core + 40 min awake after onset: efficiency 360 / 400 = 0.9, part 100 (85 % or more).
+    score = sleep_score(nights_from_samples(360, "asleep_core", awake_minutes=40), DAY)
+    assert score.main_sleep.efficiency == pytest.approx(0.9)
+    assert score.number == pytest.approx(0.5 * 600 / 7 + 30 + 20)
 
 
 def test_a_day_without_sleep_has_no_result():

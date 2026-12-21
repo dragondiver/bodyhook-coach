@@ -7,11 +7,13 @@ fraction 0.6 of the reserve. One hour at that fraction gives, for men,
 """
 
 import math
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
 from bodyhook_coach.scores.recovery import NightData, Reading
+from bodyhook_coach.scores.sleep import Source
 from bodyhook_coach.scores.strain import (
     STRAIN_FORMULA_VERSION,
     HeartRateSample,
@@ -360,3 +362,20 @@ def test_the_context_uses_the_baseline_of_each_day():
     assert result.resting_heart_rate == 50.0
     assert result.context.sum_7 == pytest.approx(at_50)
     assert result.context.mean_day == pytest.approx((2 * at_50 + at_60) / 28)
+
+
+def test_the_resting_heart_rate_of_the_baseline_uses_only_the_source_of_the_main_sleep():
+    # Each night: 30 samples of 50 from the watch (main sleep) and 30 of 80 from the phone. Over both
+    # sources the mean would be 65 and the night would count 60 samples.
+    watch, phone = Source("com.example.watch", "Watch0,0"), Source("com.example.phone", "iPhone0,0")
+    nights = {}
+    for d, n in baseline_nights(DAY, 50.0).items():
+        mine = [replace(r, source=watch) for r in n.heart_rates]
+        other = [replace(r, value=80.0, source=phone) for r in n.heart_rates]
+        nights[d] = NightData(n.start, n.end, heart_rates=[*mine, *other], source=watch)
+    assert resting_heart_rate(nights, DAY, 60) == (50.0, "baseline")
+    # The main sleep source has no heart rate: the night has no value, no fall back to the phone.
+    silent = {
+        d: replace(n, heart_rates=[r for r in n.heart_rates if r.source == phone]) for d, n in nights.items()
+    }
+    assert resting_heart_rate(silent, DAY, 60) == (60.0, "profile")

@@ -33,7 +33,7 @@ The coach uses the mean sleeping heart rate of the baseline (see [recovery](reco
 
 Mark: Convention. The formula of Banister uses the resting heart rate. The papers that print the formula do not say how to measure it during daily life. The coach calculates the sleeping heart rate from the heart rate samples, so the value does not change when the user changes the device. The sleeping heart rate is not the same as the resting heart rate of a person who is awake. The difference is the same on each day, so the comparison of days stays correct.
 
-Proposed: The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples, as in the recovery.
+The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples of the source of its main sleep, as in the recovery. The `heart_rate` samples inside a workout (step 3) are not filtered: they come from all sources.
 
 ### 3. Training impulse of one workout
 

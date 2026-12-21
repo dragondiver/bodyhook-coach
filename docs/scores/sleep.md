@@ -21,7 +21,7 @@ The [overview](README.md#main-sleep) says how the coach finds the main sleep. Th
 | Sleep duration | Sum of all `asleep_*` samples in the main sleep |
 | Sleep onset | Start of the first `asleep_*` sample of the main sleep |
 | Time awake after sleep onset | Sum of all `awake` samples in the main sleep that start after the sleep onset |
-| Sleep efficiency | Sleep duration / (sleep duration + time awake after sleep onset) |
+| Sleep efficiency | Sleep duration / (sleep duration + time awake after sleep onset). A source that writes stages and no `awake` sample has a time awake of 0 and an efficiency of 100 % (step 2). |
 | Long awakenings | Number of `awake` samples after the sleep onset that are longer than 5 minutes |
 | Stages | Minutes and share of core, deep and REM sleep |
 
@@ -42,6 +42,13 @@ A sleep efficiency of 85 % or more shows good sleep quality at each age. For adu
 Part for efficiency = 100 at 85 % or more, 0 at 74 % or less, and a straight line between the two values.
 
 Mark: Source for the two thresholds. The straight line is a convention.
+
+A night can have no `awake` sample. Two cases are possible:
+
+- The source wrote at least one `asleep_core`, `asleep_deep` or `asleep_rem` sample in the main sleep. A source that writes stages can also find the time awake. The time awake after sleep onset is 0 minutes, the efficiency is 100 %, and the night gets its number like each other night.
+- The source wrote only `asleep_unspecified` samples. This source cannot find the time awake. The efficiency is not known, and the night has no number (reason code `no_awake_samples`). The coach still gives the duration, the regularity and the other measurements.
+
+Mark: Convention. The result says if a night has an `awake` sample (`has_awake_samples`) and if the source can find the time awake (`can_measure_awake`), so a user can tell a measured 100 % from an assumed 100 %. A watch finds only a part of the time awake (29 to 52 % in Schyvens 2025), so an efficiency of 100 % can be too high.
 
 The same study gives thresholds for two more measurements. The result shows them, but they do not change the number, because they measure nearly the same as the efficiency:
 
@@ -82,7 +89,8 @@ Published thresholds are available. For adults, 21 to 30 % REM sleep and 16 to 2
 |---|---|---|
 | No sleep samples on the day | No result | `no_sleep` |
 | Source without stages (`asleep_unspecified` only) | Stages are missing, the number stays | `no_stages` |
-| Source without `awake` samples | Duration only, no efficiency, no number | `no_awake_samples` |
+| Source with stages (core, deep or REM) and without `awake` samples | Time awake 0, efficiency 100 %, the number stays | none |
+| Source with `asleep_unspecified` only and without `awake` samples | Duration, regularity and the other measurements, no efficiency, no number | `no_awake_samples` |
 | Less than 5 nights in the last 7 nights | Number without regularity | `no_regularity` |
 | Proposed: the main sleep can start before the loaded samples (`truncated`) | The parts, no number | `sleep_truncated` |
 

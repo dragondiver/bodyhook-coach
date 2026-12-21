@@ -311,3 +311,71 @@ def test_a_sleep_row_that_is_not_an_object_is_skipped(settings):
     store = Store(settings.db_path)
     insert_raw(store, "sleep", at(DAY - timedelta(days=1), 23), at(DAY, 1), "[1, 2]")
     assert read_sleep_score(store, DAY, BERLIN).skipped_samples == 1
+
+
+PHONE = {"name": "Example", "bundle_id": "com.example.phone", "product_type": "iPhone0,0"}
+
+
+def phone_vitals(day: date, heart_rate: float, with_series: bool = True) -> list[Usable]:
+    """The samples of a second device for the night that ends on `day`: 30 heart rates, 2 series."""
+    start = at(day - timedelta(days=1), 22)
+    samples = [
+        usable(
+            "heart_rate",
+            start + timedelta(minutes=10 * i + 2),
+            start + timedelta(minutes=10 * i + 2),
+            value=heart_rate,
+            unit="count/min",
+            source=PHONE,
+        )
+        for i in range(30)
+    ]
+    if with_series:
+        beats = [0.0, 0.5, 1.5, 2.0, 3.0, 3.5]  # intervals 500, 1000, 500, 1000, 500: far from the watch
+        for hours in (1, 3):
+            s = start + timedelta(hours=hours, minutes=1)
+            samples.append(
+                usable("heartbeat_series", s, s + timedelta(seconds=60), beats=beats, source=PHONE)
+            )
+    return samples
+
+
+def test_a_second_device_in_the_same_night_does_not_enter_the_recovery(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    store.save(Plan(usable=phone_vitals(DAY, 90.0)))
+    result = read_recovery(store, DAY, BERLIN)
+    # The watch has 30 heart rate samples of 58.5 and 2 series. The phone adds 30 of 90 and 2 series.
+    assert result.heart_rate.night_count == 30
+    assert result.heart_rate.night_value == pytest.approx(58.5)
+    assert result.hrv.night_count == 2
+    assert result.hrv.night_value == pytest.approx(4.65)
+    assert result.number == pytest.approx(75.0)  # as without the phone (test_recovery_from_the_store)
+
+
+def test_a_main_sleep_source_without_heart_rate_has_no_value_even_if_another_source_has_one(settings):
+    store = Store(settings.db_path)
+    start = at(DAY - timedelta(days=1), 22)
+    store.save(Plan(usable=[usable("sleep", start, at(DAY, 5), stage="asleep_core", time_zone=BERLIN)]))
+    store.save(Plan(usable=phone_vitals(DAY, 60.0)))
+    result = read_recovery(store, DAY, BERLIN)
+    assert result.heart_rate.night_count == 0
+    assert result.heart_rate.night_value is None
+    assert result.hrv.night_count == 0 and result.hrv.night_value is None
+
+
+def test_respiratory_rate_and_wrist_temperature_come_from_the_source_of_the_main_sleep(settings):
+    store = Store(settings.db_path)
+    fill(store, DAY)
+    plan = []
+    for n in range(35):
+        d = DAY - timedelta(days=n)
+        a, b = at(d - timedelta(days=1), 23), at(d, 3)
+        # The watch is steady (15). On the day, the phone reads 30: a hint if the coach counted it.
+        plan.append(usable("respiratory_rate", a, b, value=15.0 + 0.1 * (n % 3), unit="count/min"))
+        if n == 0:
+            plan.append(usable("respiratory_rate", a, b, value=30.0, unit="count/min", source=PHONE))
+            plan.append(usable("sleeping_wrist_temperature", a, b, value=40.0, unit="degC", source=PHONE))
+        plan.append(usable("sleeping_wrist_temperature", a, b, value=36.0 + 0.1 * (n % 3), unit="degC"))
+    store.save(Plan(usable=plan))
+    assert read_recovery(store, DAY, BERLIN).hints == ()

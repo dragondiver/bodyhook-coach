@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from .day import workout_day
 from .recovery import NightData, baseline_heart_rate
 
-STRAIN_FORMULA_VERSION = "strain-1"
+STRAIN_FORMULA_VERSION = "strain-2"
 
 # Step 1. Source: Tanaka 2001.
 TANAKA_INTERCEPT = 208.0

@@ -193,3 +193,31 @@ def test_the_nights_go_back_61_days_for_the_baseline_of_the_oldest_day_of_the_co
     # resting 50, not 60 from the profile.
     assert result.context.days_with_value == 28
     assert result.context.mean_day == pytest.approx(hour_at_0_6(50.0) / 28)
+
+
+def test_the_baseline_resting_heart_rate_uses_the_source_of_the_main_sleep_and_the_workout_uses_all(settings):
+    from test_scores_reader_recovery import PHONE, phone_vitals
+
+    store = Store(settings.db_path)
+    baseline(store, 50.0)
+    # A phone writes heart rate samples of 80 in each night of the baseline. They must not count.
+    for n in range(7, 35):
+        store.save(Plan(usable=phone_vitals(DAY - timedelta(days=n), 80.0, with_series=False)))
+    start = at(DAY, 10)
+    # The workout heart rate is written by two sources: the watch for 30 minutes, the phone for 30.
+    watch = heart_rates(start, 30)
+    phone = [
+        usable(
+            "heart_rate",
+            start + timedelta(minutes=m),
+            start + timedelta(minutes=m),
+            value=120.0,
+            unit="count/min",
+            source=PHONE,
+        )
+        for m in range(30, 60, 5)
+    ]
+    store.save(Plan(usable=[workout(start), *watch, *phone]))
+    result = read_strain(store, DAY, PROFILE)
+    assert (result.resting_heart_rate, result.resting_source) == (50.0, "baseline")
+    assert result.strain == pytest.approx(hour_at_0_6(50.0))  # the whole hour counts
