@@ -7,7 +7,7 @@ Rules: docs/scores/README.md (sections "Day" and "Main sleep") and docs/scores/s
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from .day import day_of, night_day
+from .day import day_of, night_day, resolve_zone
 
 FORMULA_VERSION = "sleep-measurements-1"
 
@@ -64,7 +64,10 @@ class MainSleep:
     onset: datetime
     duration_s: float  # sum of the asleep_* samples
     awake_after_onset_s: float
-    efficiency: float  # duration / (duration + awake after onset)
+    efficiency: float | None  # duration / (duration + awake after onset); None without awake samples
+    has_awake_samples: bool  # the block has at least one `awake` sample, before or after onset
+    time_zone: str  # the zone that decided the day; use it to turn the onset into local clock time
+    truncated: bool  # the block may continue before the loaded samples, so the onset can be wrong
     long_awakenings: int
     stages_s: dict[str, float]  # seconds for each asleep_* stage
 
@@ -86,10 +89,10 @@ def build_blocks(samples: list[SleepSample]) -> list[Block]:
     """Joins the asleep_* and awake samples of one source into blocks. `in_bed` is ignored.
 
     The gap is the time from the latest end so far to the next start. Overlapping samples join. A
-    block without an asleep_* sample is not sleep and is dropped.
+    block without asleep time is not sleep and is dropped. A sample of length 0 is ignored.
     """
     used = sorted(
-        (s for s in samples if s.stage in ASLEEP_STAGES or s.stage == "awake"),
+        (s for s in samples if (s.stage in ASLEEP_STAGES or s.stage == "awake") and s.end > s.start),
         key=lambda s: (s.start, s.end),
     )
     groups: list[list[SleepSample]] = []
@@ -113,8 +116,12 @@ def _block_day(block: Block, default_time_zone: str) -> date:
     return night_day(block.end, block.time_zone, default_time_zone)
 
 
-def measure(block: Block) -> MainSleep:
-    """The measurements of docs/scores/sleep.md for one block of one source."""
+def measure(block: Block, default_time_zone: str = "UTC", window_start: datetime | None = None) -> MainSleep:
+    """The measurements of docs/scores/sleep.md for one block of one source.
+
+    `window_start` is the start of the loaded samples. A block that begins less than the join gap
+    after it can have earlier samples that were not loaded. Then `truncated` is true.
+    """
     asleep = [s for s in block.samples if s.stage in ASLEEP_STAGES]
     onset = min(s.start for s in asleep)
     duration = sum((s.end - s.start for s in asleep), timedelta())
@@ -125,6 +132,7 @@ def measure(block: Block) -> MainSleep:
         for stage in ASLEEP_STAGES
     }
     total = duration + awake_total
+    has_awake = any(s.stage == "awake" for s in block.samples)
     return MainSleep(
         source=block.samples[0].source,
         start=block.start,
@@ -132,7 +140,10 @@ def measure(block: Block) -> MainSleep:
         onset=onset,
         duration_s=_seconds(duration),
         awake_after_onset_s=_seconds(awake_total),
-        efficiency=_seconds(duration) / _seconds(total),
+        efficiency=_seconds(duration) / _seconds(total) if has_awake else None,
+        has_awake_samples=has_awake,
+        time_zone=resolve_zone(block.time_zone, default_time_zone).key,
+        truncated=window_start is not None and block.start - window_start < JOIN_GAP,
         long_awakenings=sum(1 for s in awake_after if s.end - s.start > LONG_AWAKENING),
         stages_s=stages,
     )
@@ -142,7 +153,9 @@ def _asleep_s(block: Block) -> float:
     return _seconds(sum((s.end - s.start for s in block.samples if s.stage in ASLEEP_STAGES), timedelta()))
 
 
-def sleep_day(samples: list[SleepSample], day: date, default_time_zone: str) -> SleepDay:
+def sleep_day(
+    samples: list[SleepSample], day: date, default_time_zone: str, window_start: datetime | None = None
+) -> SleepDay:
     """Main sleep and naps of one day. `samples` can hold any days and any sources."""
     by_source: dict[Source, list[SleepSample]] = {}
     for sample in samples:
@@ -167,15 +180,22 @@ def sleep_day(samples: list[SleepSample], day: date, default_time_zone: str) -> 
     naps = tuple(
         Nap(b.start, b.end, _asleep_s(b)) for b in sorted(blocks, key=lambda b: b.start) if b is not main
     )
-    return SleepDay(day, FORMULA_VERSION, measure(main), naps, None)
+    return SleepDay(day, FORMULA_VERSION, measure(main, default_time_zone, window_start), naps, None)
 
 
 def sleep_days(
-    samples: list[SleepSample], first_day: date, last_day: date, default_time_zone: str
+    samples: list[SleepSample],
+    first_day: date,
+    last_day: date,
+    default_time_zone: str,
+    window_start: datetime | None = None,
 ) -> list[SleepDay]:
     """`sleep_day` for each day from `first_day` to `last_day`, both included."""
     days = (last_day - first_day).days + 1
-    return [sleep_day(samples, first_day + timedelta(days=n), default_time_zone) for n in range(days)]
+    return [
+        sleep_day(samples, first_day + timedelta(days=n), default_time_zone, window_start)
+        for n in range(days)
+    ]
 
 
 __all__ = [

@@ -201,3 +201,64 @@ def test_workout_day_just_before_and_after_midnight():
     assert workout_day(utc(14, 23, 1), "Asia/Tokyo", BERLIN) == date(2030, 1, 15)
     assert workout_day(utc(14, 14, 59), "Asia/Tokyo", BERLIN) == date(2030, 1, 14)
     assert workout_day(utc(14, 15, 1), "Asia/Tokyo", BERLIN) == date(2030, 1, 15)
+
+
+def test_zero_length_samples_are_ignored_and_one_bad_block_does_not_abort_a_range():
+    from bodyhook_coach.scores.sleep import sleep_days
+
+    zero = [s(utc(14, 21), 0, "asleep_core")]
+    assert build_blocks(zero) == []
+    assert sleep_day(zero, date(2030, 1, 15), BERLIN).reason == "no_sleep"
+    # A zero-length sample next to a real night changes nothing.
+    mixed = night(utc(14, 21)) + [s(utc(14, 21), 0, "asleep_core"), s(utc(15, 3), 0, "awake")]
+    assert sleep_day(mixed, date(2030, 1, 15), BERLIN).main_sleep.duration_s == 450 * 60
+    days = sleep_days(zero + night(utc(15, 21)), date(2030, 1, 15), date(2030, 1, 16), BERLIN)
+    assert [d.reason for d in days] == ["no_sleep", None]
+
+
+def test_efficiency_is_none_without_awake_samples():
+    samples = [s(utc(14, 21), 480)]
+    main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
+    assert main.has_awake_samples is False
+    assert main.efficiency is None
+    assert main.duration_s == 480 * 60
+
+
+def test_awake_sample_before_onset_sets_has_awake_but_efficiency_is_one():
+    samples = [s(utc(14, 21), 10, "awake"), s(utc(14, 21, 10), 400)]
+    main = sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep
+    assert main.has_awake_samples is True
+    assert main.awake_after_onset_s == 0
+    assert main.efficiency == 1.0
+
+
+def test_main_sleep_names_the_zone_that_decided_the_day():
+    assert sleep_day(night(utc(14, 21)), date(2030, 1, 15), BERLIN).main_sleep.time_zone == BERLIN
+    tokyo = night(utc(14, 14), tz="Asia/Tokyo")  # ends 22:00 UTC = 07:00 on the 15th in Tokyo
+    assert sleep_day(tokyo, date(2030, 1, 15), BERLIN).main_sleep.time_zone == "Asia/Tokyo"
+    unknown = night(utc(14, 21), tz="Mars/Olympus")
+    assert sleep_day(unknown, date(2030, 1, 15), BERLIN).main_sleep.time_zone == BERLIN
+
+
+def test_tie_between_blocks_of_equal_span_goes_to_the_later_block():
+    early = [s(utc(14, 20), 180)]
+    late = [s(utc(15, 0), 180)]  # 2 h gap, same span
+    result = sleep_day(early + late, date(2030, 1, 15), BERLIN)
+    assert result.main_sleep.start == utc(15, 0)
+    assert [n.start for n in result.naps] == [utc(14, 20)]
+
+
+def test_sleep_that_ends_exactly_at_local_midnight_belongs_to_the_new_day():
+    # Berlin midnight on the 15th is 23:00 UTC on the 14th.
+    samples = [s(utc(14, 17), 360)]  # 17:00 to 23:00 UTC
+    assert sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep is not None
+    assert sleep_day(samples, date(2030, 1, 14), BERLIN).main_sleep is None
+
+
+def test_block_near_the_start_of_the_loaded_samples_is_marked_truncated():
+    samples = night(utc(14, 21))
+    near = utc(14, 20, 30)  # the block starts 30 minutes after the window
+    assert sleep_day(samples, date(2030, 1, 15), BERLIN, near).main_sleep.truncated is True
+    far = utc(14, 12)
+    assert sleep_day(samples, date(2030, 1, 15), BERLIN, far).main_sleep.truncated is False
+    assert sleep_day(samples, date(2030, 1, 15), BERLIN).main_sleep.truncated is False

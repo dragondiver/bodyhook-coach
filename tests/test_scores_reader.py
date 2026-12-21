@@ -62,3 +62,33 @@ def test_reads_sleep_days_from_the_store(settings):
     assert main.duration_s == (120 + 280) * 60
     assert main.awake_after_onset_s == 20 * 60
     assert main.source.is_watch
+
+
+def test_truncated_block_and_old_samples(settings):
+    store = Store(settings.db_path)
+    # The window of 2030-02-09 starts on 2030-02-07 at 21:00 UTC (00:00 Berlin minus 26 hours).
+    # The first sample is an invented block of 28 hours, so that it ends on the day and reaches the window.
+    store.save(
+        Plan(
+            usable=[
+                usable("2030-02-07T21:20:00.000Z", "2030-02-09T02:00:00.000Z", "asleep_core"),
+                usable("2030-02-10T01:00:00.000Z", "2030-02-10T05:00:00.000Z", "asleep_core"),
+                usable("2030-01-01T01:00:00.000Z", "2030-01-01T05:00:00.000Z", "asleep_core"),
+            ]
+        )
+    )
+    first = read_sleep_days(store, date(2030, 2, 9), date(2030, 2, 9), "Europe/Berlin")[0]
+    assert first.main_sleep.truncated is True  # starts 20 minutes after the window start
+    later = read_sleep_days(store, date(2030, 2, 10), date(2030, 2, 10), "Europe/Berlin")[0]
+    assert later.main_sleep.truncated is False
+    assert later.main_sleep.time_zone == "Europe/Berlin"
+
+
+def test_read_connection_cannot_write(settings):
+    import sqlite3
+
+    import pytest
+
+    store = Store(settings.db_path)
+    with pytest.raises(sqlite3.OperationalError):
+        store._read.execute("DELETE FROM samples")

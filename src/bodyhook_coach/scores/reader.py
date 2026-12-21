@@ -10,6 +10,9 @@ from .sleep import SleepDay, SleepSample, Source, sleep_days
 # A day in a zone other than the default starts up to 26 hours away from the default day. The
 # pure functions decide the day exactly, so the reader loads more than needed.
 MARGIN = timedelta(hours=26)
+# No sleep sample is longer than this. It gives the query a lower bound on `start`, so that the
+# index does not read each earlier sample of the type.
+MAX_SAMPLE_LENGTH = timedelta(hours=48)
 
 
 def parse_time(text: str) -> datetime:
@@ -38,12 +41,19 @@ def read_sleep_samples(
     store: Store, first_day: date, last_day: date, default_time_zone: str
 ) -> list[SleepSample]:
     """The sleep samples that can belong to a night that ends from `first_day` to `last_day`."""
-    begin = day_bounds(first_day, default_time_zone)[0] - MARGIN
+    begin = window_start(first_day, default_time_zone)
     end = day_bounds(last_day, default_time_zone)[1] + MARGIN
-    rows = store.samples_overlapping("sleep", format_time(begin), format_time(end))
+    floor = format_time(begin - MAX_SAMPLE_LENGTH)
+    rows = store.samples_overlapping("sleep", format_time(begin), format_time(end), floor)
     return [s for s in map(to_sample, rows) if s is not None]
+
+
+def window_start(first_day: date, default_time_zone: str) -> datetime:
+    return day_bounds(first_day, default_time_zone)[0] - MARGIN
 
 
 def read_sleep_days(store: Store, first_day: date, last_day: date, default_time_zone: str) -> list[SleepDay]:
     samples = read_sleep_samples(store, first_day, last_day, default_time_zone)
-    return sleep_days(samples, first_day, last_day, default_time_zone)
+    return sleep_days(
+        samples, first_day, last_day, default_time_zone, window_start(first_day, default_time_zone)
+    )
