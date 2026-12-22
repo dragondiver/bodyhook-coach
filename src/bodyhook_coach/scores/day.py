@@ -7,7 +7,7 @@ comes from the sample. If the sample has none, or the name is not known, the def
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-# Reason code of a day for which the app did not send all data yet (docs/mcp.md).
+# Reason code of a day whose data can still be incomplete (docs/mcp.md).
 DAY_NOT_COMPLETE = "day_not_complete"
 
 

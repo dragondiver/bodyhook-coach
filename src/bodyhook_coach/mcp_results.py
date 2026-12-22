@@ -5,7 +5,7 @@ calculates nothing. It changes units for display and rounds.
 """
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
@@ -16,6 +16,17 @@ from .scores import recovery, sleep_score, strain
 from .scores.day import DAY_NOT_COMPLETE, day_bounds
 from .scores.reader import DayScores, parse_time
 
+Measured = Literal["hrv", "sleeping_heart_rate"]
+# The values that the calculations give as `str`. `cast` only tells the type checker.
+HintKind = Literal["respiratory_rate", "wrist_temperature"]
+Direction = Literal["above", "below"]
+RestingSource = Literal["baseline", "profile"]
+# The reasons of a number that name one measurement.
+MEASUREMENT_OF_CODE: dict[str, Measured] = {
+    recovery.NO_HEARTBEAT_SERIES: "hrv",
+    recovery.NO_SLEEPING_HEART_RATE: "sleeping_heart_rate",
+}
+
 
 def _round(value: float | None, digits: int = 1) -> float | None:
     return None if value is None else round(value, digits)
@@ -24,6 +35,14 @@ def _round(value: float | None, digits: int = 1) -> float | None:
 class Reason(BaseModel):
     code: str
     text: str = Field(description="The reason in the language of the user. Tell the user.")
+    measurement: Measured | None = Field(
+        default=None,
+        description=(
+            "Recovery only: the measurement that the reason is about. That measurement is not in the "
+            "number, so a number can come from one measurement only. Days with different measurements "
+            "behind the number are not directly comparable. null: about the whole score or day."
+        ),
+    )
 
 
 NUMBER = "0 to 100. null: there is no number, see the reasons. Do not estimate it."
@@ -78,8 +97,8 @@ class SleepingHeartRate(Measurement):
 class Hint(BaseModel):
     """A value of the night that is far from the baseline. It does not change the number."""
 
-    kind: Literal["respiratory_rate", "wrist_temperature"]
-    direction: Literal["above", "below"]
+    kind: HintKind
+    direction: Direction
     value: float
     baseline_mean: float
     baseline_sd: float
@@ -156,10 +175,14 @@ class Strain(Score):
         description="Sum of the training impulse (Banister TRIMP) of the workouts that start on the day."
     )
     workouts: list[Workout]
-    max_heart_rate_bpm: float | None = Field(description="null on a day without a workout.")
+    max_heart_rate_bpm: float | None = Field(
+        description="null on a day without a workout, or if the value is not known."
+    )
     max_heart_rate_is_estimate: bool = Field(description="True: estimated from the age, not measured.")
-    resting_heart_rate_bpm: float | None = Field(description="null on a day without a workout.")
-    resting_heart_rate_source: Literal["baseline", "profile"] | None = Field(
+    resting_heart_rate_bpm: float | None = Field(
+        description="null on a day without a workout, or if the value is not known."
+    )
+    resting_heart_rate_source: RestingSource | None = Field(
         description="baseline: mean sleeping heart rate of the baseline nights. profile: set by the user."
     )
     load_last_28_days: Load | None
@@ -198,30 +221,32 @@ class TrendResult(BaseModel):
 # --- From the scores ------------------------------------------------------------------------------
 
 
-def _reason(code: str, language: str, **counts: int) -> Reason:
-    return Reason(code=code, text=reason_text(code, language, **counts))
+def _reason(code: str, language: str, measurement: Measured | None = None, **counts: int) -> Reason:
+    return Reason(code=code, text=reason_text(code, language, **counts), measurement=measurement)
 
 
-def _measurement_reason(m: recovery.Measurement, result: recovery.RecoveryResult, language: str) -> Reason:
-    """The reason of one measurement. Its counts are those of this measurement."""
+def _measurement_reason(
+    m: recovery.Measurement, name: Measured, result: recovery.RecoveryResult, language: str
+) -> Reason | None:
+    """The reason of one measurement, with the counts of this measurement."""
+    if m.reason is None:
+        return None
     if m.reason == recovery.TOO_FEW_NIGHTS:
-        return _reason(m.reason, language, available=m.nights_7, required=result.min_week_nights)
-    return _reason(m.reason, language, available=m.baseline_nights, required=result.min_baseline_nights)
+        return _reason(m.reason, language, name, available=m.nights_7, required=result.min_week_nights)
+    return _reason(m.reason, language, name, available=m.baseline_nights, required=result.min_baseline_nights)
 
 
 def _recovery_reasons(result: recovery.RecoveryResult, language: str) -> list[Reason]:
-    """The reason of the score and of each measurement, each code one time. A code that both
-    measurements have gets the counts of the measurement that is nearer to a value."""
-    measurements = sorted(
-        (m for m in (result.hrv, result.heart_rate) if m.reason is not None),
-        key=lambda m: -(m.nights_7 if m.reason == recovery.TOO_FEW_NIGHTS else m.baseline_nights),
+    """The reason of each measurement, and the reason of the number if no measurement has it.
+    The reasons with the code of the number come first."""
+    both: tuple[tuple[Measured, recovery.Measurement], ...] = (
+        ("hrv", result.hrv),
+        ("sleeping_heart_rate", result.heart_rate),
     )
-    reasons: dict[str, Reason] = {}
-    for m in measurements:
-        reasons.setdefault(m.reason, _measurement_reason(m, result, language))
-    if result.reason is not None and result.reason not in reasons:
-        reasons[result.reason] = _reason(result.reason, language)
-    return sorted(reasons.values(), key=lambda r: r.code != result.reason)  # the one of the number first
+    reasons = [r for name, m in both if (r := _measurement_reason(m, name, result, language))]
+    if result.reason is not None and all(r.code != result.reason for r in reasons):
+        reasons.append(_reason(result.reason, language, MEASUREMENT_OF_CODE.get(result.reason)))
+    return sorted(reasons, key=lambda r: r.code != result.reason)
 
 
 def _score(number: float | None, version: str, reasons: list[Reason]) -> dict:
@@ -237,14 +262,14 @@ def _scores(scores: DayScores, language: str) -> tuple[dict, dict, dict]:
     )
 
 
-def _counts(m: recovery.Measurement, result: recovery.RecoveryResult, language: str) -> dict:
+def _counts(m: recovery.Measurement, name: Measured, result: recovery.RecoveryResult, language: str) -> dict:
     return {
         "rating": m.rating,
         "nights_in_week": m.nights_7,
         "week_nights_required": result.min_week_nights,
         "nights_in_baseline": m.baseline_nights,
         "baseline_nights_required": result.min_baseline_nights,
-        "reason": None if m.reason is None else _measurement_reason(m, result, language),
+        "reason": _measurement_reason(m, name, result, language),
     }
 
 
@@ -256,7 +281,7 @@ def _recovery(result: recovery.RecoveryResult, common: dict, language: str) -> R
     return Recovery(
         **common,
         hrv=Hrv(
-            **_counts(hrv, result, language),
+            **_counts(hrv, "hrv", result, language),
             night_ln_rmssd=_round(hrv.night_value, 3),
             night_rmssd_ms=_round(hrv.night_value_ms),
             series_in_night=hrv.night_count,
@@ -267,7 +292,7 @@ def _recovery(result: recovery.RecoveryResult, common: dict, language: str) -> R
             normal_high_ln_rmssd=_round(hrv.high, 3),
         ),
         sleeping_heart_rate=SleepingHeartRate(
-            **_counts(hr, result, language),
+            **_counts(hr, "sleeping_heart_rate", result, language),
             night_bpm=_round(hr.night_value),
             samples_in_night=hr.night_count,
             week_mean_bpm=_round(hr.mean_7),
@@ -278,8 +303,8 @@ def _recovery(result: recovery.RecoveryResult, common: dict, language: str) -> R
         ),
         hints=[
             Hint(
-                kind=h.kind,
-                direction=h.direction,
+                kind=cast(HintKind, h.kind),
+                direction=cast(Direction, h.direction),
                 value=round(h.value, 2),
                 baseline_mean=round(h.baseline_mean, 2),
                 baseline_sd=round(h.baseline_sd, 2),
@@ -355,7 +380,7 @@ def _strain(result: strain.StrainResult, common: dict, profile: Profile) -> Stra
         max_heart_rate_bpm=_round(result.max_heart_rate),
         max_heart_rate_is_estimate=result.max_heart_rate_estimated,
         resting_heart_rate_bpm=_round(result.resting_heart_rate),
-        resting_heart_rate_source=result.resting_source,
+        resting_heart_rate_source=cast(RestingSource | None, result.resting_source),
         load_last_28_days=None
         if context is None
         else Load(
@@ -370,9 +395,11 @@ def _strain(result: strain.StrainResult, common: dict, profile: Profile) -> Stra
     )
 
 
-def _day_reasons(day: date, received_at: str | None, profile: Profile) -> list[Reason]:
-    """`day_not_complete` if the coach received no data after the end of the day."""
-    if received_at is not None and parse_time(received_at) >= day_bounds(day, profile.time_zone)[1]:
+def _day_reasons(day: date, received_at: str | None, waiting: bool, profile: Profile) -> list[Reason]:
+    """`day_not_complete` if the coach processed no data that arrived after the end of the day, or
+    if a batch waits for processing. A waiting batch can hold samples of any day."""
+    end = day_bounds(day, profile.time_zone)[1]
+    if not waiting and received_at is not None and parse_time(received_at) >= end:
         return []
     return [_reason(DAY_NOT_COMPLETE, profile.language)]
 
@@ -381,27 +408,29 @@ def _received(received_at: str | None, profile: Profile) -> str | None:
     return None if received_at is None else _local(parse_time(received_at), profile.time_zone)
 
 
-def day_result(scores: DayScores, received_at: str | None, profile: Profile) -> DayResult:
+def day_result(scores: DayScores, received_at: str | None, waiting: bool, profile: Profile) -> DayResult:
     r, s, t = _scores(scores, profile.language)
     return DayResult(
         date=scores.day.isoformat(),
         time_zone=profile.time_zone,
         data_received_at=_received(received_at, profile),
-        reasons=_day_reasons(scores.day, received_at, profile),
+        reasons=_day_reasons(scores.day, received_at, waiting, profile),
         recovery=_recovery(scores.recovery, r, profile.language),
         sleep=_sleep(scores.sleep, s, profile),
         strain=_strain(scores.strain, t, profile),
     )
 
 
-def trend_result(days: list[DayScores], received_at: str | None, profile: Profile) -> TrendResult:
+def trend_result(
+    days: list[DayScores], received_at: str | None, waiting: bool, profile: Profile
+) -> TrendResult:
     result = []
     for scores in days:
         r, s, t = _scores(scores, profile.language)
         result.append(
             TrendDay(
                 date=scores.day.isoformat(),
-                reasons=_day_reasons(scores.day, received_at, profile),
+                reasons=_day_reasons(scores.day, received_at, waiting, profile),
                 recovery=Score(**r),
                 sleep=Score(**s),
                 strain=Score(**t),

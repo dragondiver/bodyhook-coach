@@ -9,10 +9,12 @@ The log never has a token or the content of a token: only the kind of the error,
 that is not allowed the last four characters of the ID.
 """
 
+import json
 import logging
 import threading
 import time
 from collections.abc import Callable
+from typing import Any
 
 import anyio
 import anyio.to_thread
@@ -30,7 +32,8 @@ KEY_TYPES = ("RSA", "EC", "OKP")
 KEY_LIFETIME_S = 3600.0
 RETRY_S = 30.0  # the shortest time between two requests to the provider
 CLOCK_LEEWAY_S = 30
-FETCH_TIMEOUT_S = 10.0
+FETCH_TIMEOUT_S = 10.0  # for one request as a whole
+MAX_REPLY_BYTES = 1024 * 1024  # a discovery document and a key set are a few KB
 
 Fetch = Callable[[str], object]
 
@@ -39,10 +42,25 @@ class Rejected(Exception):
     """Why a token or an answer of the provider is not accepted. The text has no value of either."""
 
 
+async def _get(url: str) -> bytes:
+    body = bytearray()
+    # One limit for the whole request: a limit for each read does not stop a reply that drips.
+    with anyio.fail_after(FETCH_TIMEOUT_S):
+        async with (
+            httpx2.AsyncClient(timeout=FETCH_TIMEOUT_S) as client,  # it does not follow redirects
+            client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response,
+        ):
+            response.raise_for_status()
+            async for chunk in response.aiter_raw():  # as sent: nothing is unpacked in memory
+                body += chunk
+                if len(body) > MAX_REPLY_BYTES:
+                    raise Rejected("the reply of the sign-in provider is too large")
+    return bytes(body)
+
+
 def fetch_json(url: str) -> object:
-    response = httpx2.get(url, timeout=FETCH_TIMEOUT_S)  # it does not follow redirects
-    response.raise_for_status()
-    return response.json()
+    """Blocking. Call it from a thread without an event loop."""
+    return json.loads(anyio.run(_get, url))
 
 
 class Keys:
@@ -50,12 +68,12 @@ class Keys:
 
     def __init__(self, issuer: str, fetch: Fetch, clock: Callable[[], float]):
         self._issuer, self._fetch, self._clock = issuer, fetch, clock
-        self._keys: dict[str | None, tuple[object, str | None]] = {}
+        self._keys: dict[str | None, tuple[Any, str | None]] = {}
         self._fetched: float | None = None
         self._tried: float | None = None
         self._lock = threading.Lock()
 
-    def cached(self, kid: str | None) -> tuple[object, str | None] | None:
+    def cached(self, kid: str | None) -> tuple[Any, str | None] | None:
         """The key and its algorithm, if the cache has it and is not too old."""
         if self._fetched is None or self._clock() - self._fetched >= KEY_LIFETIME_S:
             return None
@@ -63,7 +81,7 @@ class Keys:
             return next(iter(self._keys.values())) if len(self._keys) == 1 else None
         return self._keys.get(kid)
 
-    def load(self, kid: str | None) -> tuple[object, str | None]:
+    def load(self, kid: str | None) -> tuple[Any, str | None]:
         """Blocking. Asks the provider, but not again within `RETRY_S`."""
         with self._lock:
             key = self.cached(kid)

@@ -6,7 +6,7 @@ Stand: Entwurf. Bis zum ersten Release kann sich der MCP-Server ändern.
 
 Der MCP-Server gibt einem KI-Modell die [Scores](scores/README.de.md). Er läuft im selben Prozess wie der [Empfänger](receiver.de.md), unter dem Pfad `/mcp`, mit streamable HTTP. Er liest nur.
 
-**Gesundheitsdaten gehen an den Anbieter des KI-Modells.** Ruft ein Modell ein Werkzeug auf, geht das Ergebnis an den Anbieter dieses Modells. Das Ergebnis sind Gesundheitsdaten: Scores, Puls, Herzfrequenzvariabilität, Schlafzeiten und Workouts. Lies die Datenschutzbedingungen des Anbieters, bevor du einen Client verbindest.
+**Gesundheitsdaten gehen an den KI-Anbieter.** Der KI-Anbieter ist die Firma, die das Modell betreibt. Ruft ein Modell ein Werkzeug auf, geht das Ergebnis an den KI-Anbieter. Das Ergebnis sind Gesundheitsdaten: Scores, Puls, Herzfrequenzvariabilität, Schlafzeiten und Workouts. Lies die Datenschutzbedingungen des KI-Anbieters, bevor du einen Client verbindest.
 
 Der Code berechnet die Scores. Das Modell darf sie nicht berechnen oder schätzen. Bodyhook Coach ist kein Medizinprodukt. Er stellt keine Diagnose.
 
@@ -25,11 +25,18 @@ Heute ist der Tag in der Zeitzone des [Profils](profile.de.md). Ein Datum in der
 
 Ein fehlender Wert ist `null`, und ein Grund sagt, warum. Jeder Grund hat einen Code und einen Text in der Sprache des Profils. Die [Score-Dokumente](scores/README.de.md) beschreiben die Codes. Ein Tag ohne Workout hat Strain 0.
 
-Jedes Ergebnis hat `data_received_at`, die Zeit, zu der der Coach zuletzt Daten erhalten hat. Es zählen nur Batches, die der Coach verarbeitet hat. Liegt diese Zeit vor dem Ende eines Tages, hat der Tag den Grund `day_not_complete`. Die Zahlen des Tages bleiben als Zwischenstand stehen. Ein Tag endet um Mitternacht in der Zeitzone des Profils. Die App muss nach diesem Zeitpunkt Daten schicken.
+Ein Grund hat auch das Feld `measurement`: `hrv`, `sleeping_heart_rate`, oder `null`, wenn der Grund den ganzen Score oder Tag betrifft. Ein Messwert mit einem Grund steckt nicht in der Recovery-Zahl. Eine Recovery-Zahl kann also aus nur einem Messwert stammen. Vergleiche Tage nicht direkt, wenn hinter ihren Zahlen verschiedene Messwerte stehen. Haben beide Messwerte denselben Code, steht für jeden ein Grund in der Liste, mit seinen eigenen Zählern.
+
+Jedes Ergebnis hat `data_received_at`, die Zeit, zu der der Coach zuletzt Daten erhalten hat. Es zählen nur Batches, die der Coach verarbeitet hat. Ein Tag hat in zwei Fällen den Grund `day_not_complete`:
+
+- Die Zeit in `data_received_at` liegt vor dem Ende des Tages. Ein Tag endet um Mitternacht in der Zeitzone des Profils.
+- Mindestens ein Batch wartet auf die Verarbeitung. Dazu zählt ein fehlgeschlagener Batch, der die Warteschlange anhält. Ein wartender Batch kann Samples jedes Tages enthalten, deshalb hat dann jeder Tag des Ergebnisses den Grund.
+
+Die Zahlen des Tages bleiben als Zwischenstand stehen. Der Grund verschwindet, wenn die App nach dem Ende des Tages Daten geschickt hat und kein Batch wartet.
 
 Recovery hat keine Zahl, solange der Coach nicht genug Nächte hat (siehe [Recovery](scores/recovery.de.md)). Das Ergebnis sagt, wie viele Nächte vorhanden und wie viele nötig sind.
 
-Der Coach berechnet immer nur ein Ergebnis auf einmal, und er berechnet jedes aus den Samples. Auf einem kleinen Rechner kann ein Verlauf über 28 Tage einige Sekunden dauern. Der Empfänger nimmt währenddessen Batches an.
+Der Coach berechnet immer nur ein Ergebnis auf einmal, und er berechnet jedes aus den Samples. Für einen Client, der die Verbindung geschlossen hat, startet er keine Berechnung. Auf einem kleinen Rechner kann ein Verlauf über 28 Tage einige Sekunden dauern. Der Empfänger nimmt währenddessen Batches an.
 
 ## Einstellungen
 
@@ -68,10 +75,11 @@ sudo chmod 600 config/profile.local.toml
 
 ## Start
 
-Schreibe einen Token in die Datei `.env` neben `compose.yaml`, lege die Profildatei an und starte neu.
+Schreibe einen Token und die öffentliche Adresse in die Datei `.env` neben `compose.yaml`, lege die Profildatei an und starte neu. `BODYHOOK_PUBLIC_URL` ist für den Zugriff über den Reverse-Proxy nötig. Ohne sie antwortet der Coach dort mit `421`.
 
 ```sh
 echo "BODYHOOK_MCP_TOKEN=$(openssl rand -hex 32)" >> .env
+echo "BODYHOOK_PUBLIC_URL=https://coach.example.com" >> .env
 docker compose up -d --build
 ```
 
@@ -105,7 +113,17 @@ example.com {
 
 Ohne Präfix ist der Pfad `/.well-known/oauth-protected-resource/mcp`.
 
-Prüfe es. Der erste Befehl liefert die Metadaten. Der zweite liefert `401` mit `resource_metadata` im Header `WWW-Authenticate`.
+Prüfe es. Mit dem festen Token schickst du eine Anfrage mit dem Token. Die Antwort ist `200` mit den zwei Werkzeugen. Eine Antwort `421` sagt, dass `BODYHOOK_PUBLIC_URL` fehlt oder einen anderen Host nennt.
+
+```sh
+curl -i https://coach.example.com/mcp \
+  -H "Authorization: Bearer <BODYHOOK_MCP_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Mit einem Anmeldedienst prüfst du auch die Metadaten. Der erste Befehl liefert die Metadaten. Ihr Feld `resource` muss die Adresse sein, die dein Client benutzt, mit `/mcp`. Der zweite Befehl liefert `401` mit `resource_metadata` im Header `WWW-Authenticate`. Ohne Anmeldedienst gibt es keine Metadaten: Der erste Befehl liefert `404`.
 
 ```sh
 curl https://coach.example.com/.well-known/oauth-protected-resource/mcp
@@ -127,7 +145,7 @@ Claude Code speichert den Token in seiner Konfigurationsdatei.
 
 claude.ai meldet sich mit deinem eigenen OAuth-Client bei deinem Anmeldedienst an. Den festen Token benutzt es nicht. Siehe den [Hilfeartikel](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
-1. Registriere bei deinem Dienst einen Client mit der Redirect-URI `https://claude.ai/api/mcp/auth_callback`.
+1. Registriere bei deinem Anmeldedienst einen Client mit der Redirect-URI `https://claude.ai/api/mcp/auth_callback`.
 2. Füge in claude.ai einen eigenen Connector mit der Adresse `https://coach.example.com/mcp` hinzu.
 3. Trage in den erweiterten Einstellungen die Client-ID und das Client-Secret ein.
 4. Verbinde und melde dich an.
@@ -136,13 +154,13 @@ Das Projekt hat diese Schritte mit dem Coach nicht getestet.
 
 ## ChatGPT verbinden
 
-Dieser Abschnitt stammt aus der Dokumentation von OpenAI und ist nicht getestet.
+Das Projekt hat diese Schritte nicht getestet. Sie stammen aus der Dokumentation von OpenAI.
 
 ChatGPT kann feste Zugangsdaten benutzen, der Anmeldedienst braucht also keine dynamische Client-Registrierung ([eigener MCP-Server](https://developers.openai.com/api/docs/guides/custom-mcp-server)). Füge den Server `https://coach.example.com/mcp` hinzu und trage Client-ID und Client-Secret ein. ChatGPT zeigt eine Redirect-URI ([Anmeldung](https://developers.openai.com/plugins/build/auth)). Übertrage diese Adresse in den Client bei deinem Anmeldedienst. Sie kann bei jeder Verbindung anders sein. Die Quellen sind sich nicht einig, ob die Tarife Plus und Pro einen eigenen MCP-Server hinzufügen können.
 
 ## Zitadel einrichten
 
-Der Coach arbeitet mit jedem OIDC-Anbieter, der Access-Token als signierte JWTs ausstellt. Diese Schritte benutzen [Zitadel](https://zitadel.com). Lege für den Coach ein eigenes Projekt an. Dann öffnet ein Token für einen anderen Server von dir den Coach nicht.
+Der Coach arbeitet mit jedem Anmeldedienst, der OIDC unterstützt und Access-Token als signierte JWTs ausstellt. Diese Schritte benutzen [Zitadel](https://zitadel.com). Lege für den Coach ein eigenes Projekt an. Dann öffnet ein Token für einen anderen Server von dir den Coach nicht.
 
 1. Lege ein neues Projekt an.
 2. Lege im Projekt eine Anwendung vom Typ **Web** an.
@@ -169,6 +187,8 @@ Die Audience ist die **Projekt-ID** (Zitadel nennt sie auch Resource ID). Das Su
 
 Bekommt ein Client `421`, hat er einen Hostnamen benutzt, den der Coach nicht annimmt. Setze `BODYHOOK_PUBLIC_URL`, oder lass den Reverse-Proxy den Hostnamen dieser Adresse schicken.
 
+Bekommt ein Client `403`, hat er einen `Origin`-Header geschickt, den der Coach nicht annimmt. Ein Browser schickt diesen Header. Der Coach nimmt den Origin von `BODYHOOK_PUBLIC_URL` und die Origins von `localhost`, `127.0.0.1` und `[::1]` an.
+
 Das Log des Coachs sagt, warum er einen Token abgelehnt hat, zum Beispiel `ExpiredSignatureError` (abgelaufen), `InvalidAudienceError` (falsche Audience), `InvalidIssuerError` oder `the discovery document names another issuer` (falscher `BODYHOOK_OIDC_ISSUER`), `DecodeError` (kein JWT, zum Beispiel Token-Typ Bearer) oder `this user is not allowed (...1234)`. Das Log enthält keinen Token. Der Client bekommt nur `401`.
 
-Der Coach behält die Schlüssel des Anbieters eine Stunde lang. Nach einem unbekannten Schlüssel fragt er den Anbieter erneut, aber höchstens einmal in 30 Sekunden.
+Der Coach behält die Schlüssel des Anmeldedienstes eine Stunde lang. Nach einem unbekannten Schlüssel fragt er den Anmeldedienst erneut, aber höchstens einmal in 30 Sekunden. Eine Anfrage an den Anmeldedienst endet nach 10 Sekunden, und der Coach liest höchstens 1 MiB einer Antwort.

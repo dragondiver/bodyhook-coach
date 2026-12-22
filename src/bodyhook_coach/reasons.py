@@ -108,11 +108,12 @@ MSG_HEART_RATE_RANGE_INVALID = N_(
     "in the profile."
 )
 
-# Translators: Text for the reason code day_not_complete in a result of the coach. The iPhone app
-# did not send data after the end of this day, so data of the day can be missing. The scores of the
-# day can change when the app sends again.
+# Translators: Text for the reason code day_not_complete in a result of the coach. Either the
+# iPhone app did not send data after the end of this day, or data that it sent still waits for
+# processing in the coach. The scores of the day can change.
 MSG_DAY_NOT_COMPLETE = N_(
-    "The coach did not receive data after the end of this day, so these values are an interim state."
+    "The coach does not have all data for this day yet, or some data still waits for processing. "
+    "The numbers are an interim state."
 )
 
 # The recovery and the sleep score share the code `no_sleep`.

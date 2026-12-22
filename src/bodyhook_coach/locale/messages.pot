@@ -404,13 +404,13 @@ msgid ""
 msgstr ""
 
 #. Translators: Text for the reason code day_not_complete in a result of the
-#. coach. The iPhone app
-#. did not send data after the end of this day, so data of the day can be
-#. missing. The scores of the
-#. day can change when the app sends again.
+#. coach. Either the
+#. iPhone app did not send data after the end of this day, or data that it sent
+#. still waits for
+#. processing in the coach. The scores of the day can change.
 msgid ""
-"The coach did not receive data after the end of this day, so these values"
-" are an interim state."
+"The coach does not have all data for this day yet, or some data still "
+"waits for processing. The numbers are an interim state."
 msgstr ""
 
 #. Translators: Error text of the receiver at startup, in the log of the

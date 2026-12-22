@@ -6,7 +6,7 @@ Status: draft. The MCP server can change until the first release.
 
 The MCP server gives an AI model the [scores](scores/README.md). It runs in the same process as the [receiver](receiver.md), at the path `/mcp`, with streamable HTTP. It only reads.
 
-**Health data goes to the provider of the AI model.** When a model calls a tool, the result goes to the provider of that model. The result is health data: scores, heart rate, heart rate variability, sleep times and workouts. Read the privacy terms of the provider before you connect a client.
+**Health data goes to the AI provider.** The AI provider is the company that runs the model. When a model calls a tool, the result goes to the AI provider. The result is health data: scores, heart rate, heart rate variability, sleep times and workouts. Read the privacy terms of the AI provider before you connect a client.
 
 The code calculates the scores. The model must not calculate or estimate them. Bodyhook Coach is not a medical device. It gives no diagnosis.
 
@@ -25,11 +25,18 @@ Today is the day in the time zone of the [profile](profile.md). A date in the fu
 
 A missing value is `null`, and a reason says why. Each reason has a code and a text in the language of the profile. The [score documents](scores/README.md) describe the codes. A day without a workout has strain 0.
 
-Each result has `data_received_at`, the time when the coach last received data. It counts only batches that the coach has processed. If this time is before the end of a day, the day has the reason `day_not_complete`. The numbers of the day stay as an interim state. A day ends at midnight in the time zone of the profile. The app must send data after that time.
+A reason also has the field `measurement`: `hrv`, `sleeping_heart_rate`, or `null` if the reason is about the whole score or day. A measurement with a reason is not in the recovery number. So a recovery number can come from one measurement only. Do not compare days directly if different measurements are behind their numbers. If both measurements have the same code, the list has one reason for each, with its own counts.
+
+Each result has `data_received_at`, the time when the coach last received data. It counts only batches that the coach has processed. A day has the reason `day_not_complete` in two cases:
+
+- The time in `data_received_at` is before the end of the day. A day ends at midnight in the time zone of the profile.
+- At least one batch waits for processing. This includes a failed batch that stops the queue. A waiting batch can hold samples of any day, so each day of the result has the reason.
+
+The numbers of the day stay as an interim state. The reason goes away when the app has sent data after the end of the day and no batch waits.
 
 Recovery has no number until the coach has enough nights (see [recovery](scores/recovery.md)). The result says how many nights are available and how many are necessary.
 
-The coach calculates one result at a time, and it calculates each result from the samples. On a small computer, a trend of 28 days can take some seconds. The receiver takes batches meanwhile.
+The coach calculates one result at a time, and it calculates each result from the samples. It does not start a calculation for a client that has closed the connection. On a small computer, a trend of 28 days can take some seconds. The receiver takes batches meanwhile.
 
 ## Settings
 
@@ -68,10 +75,11 @@ sudo chmod 600 config/profile.local.toml
 
 ## Start
 
-Add a token to the file `.env` next to `compose.yaml`, make the profile file and start again.
+Add a token and the public address to the file `.env` next to `compose.yaml`, make the profile file and start again. `BODYHOOK_PUBLIC_URL` is necessary for access through the reverse proxy. Without it, the coach answers `421` there.
 
 ```sh
 echo "BODYHOOK_MCP_TOKEN=$(openssl rand -hex 32)" >> .env
+echo "BODYHOOK_PUBLIC_URL=https://coach.example.com" >> .env
 docker compose up -d --build
 ```
 
@@ -105,7 +113,17 @@ example.com {
 
 Without a prefix, the path is `/.well-known/oauth-protected-resource/mcp`.
 
-Check it. The first command gives the metadata. The second gives `401` with `resource_metadata` in the header `WWW-Authenticate`.
+Check it. With the fixed token, send a request with the token. The reply is `200` with the two tools. A reply `421` says that `BODYHOOK_PUBLIC_URL` is missing or names another host.
+
+```sh
+curl -i https://coach.example.com/mcp \
+  -H "Authorization: Bearer <BODYHOOK_MCP_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+With a sign-in provider, check the metadata too. The first command gives the metadata. Its field `resource` must be the address that your client uses, with `/mcp`. The second command gives `401` with `resource_metadata` in the header `WWW-Authenticate`. Without a sign-in provider, there are no metadata: the first command gives `404`.
 
 ```sh
 curl https://coach.example.com/.well-known/oauth-protected-resource/mcp
@@ -127,7 +145,7 @@ Claude Code saves the token in its configuration file.
 
 claude.ai signs in through your sign-in provider with your own OAuth client. It does not use the fixed token. See the [help article](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
-1. Register a client at your provider with the redirect URI `https://claude.ai/api/mcp/auth_callback`.
+1. Register a client at your sign-in provider with the redirect URI `https://claude.ai/api/mcp/auth_callback`.
 2. In claude.ai, add a custom connector with the address `https://coach.example.com/mcp`.
 3. In the advanced settings, enter the client ID and the client secret.
 4. Connect and sign in.
@@ -136,13 +154,13 @@ The project did not test these steps with the coach.
 
 ## Connect ChatGPT
 
-This section is from the documentation of OpenAI and is not tested.
+The project did not test these steps. They come from the documentation of OpenAI.
 
-ChatGPT can use static credentials, so the provider needs no dynamic client registration ([custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server)). Add the server `https://coach.example.com/mcp` and enter the client ID and the client secret. ChatGPT shows a redirect URI ([authentication](https://developers.openai.com/plugins/build/auth)). Copy this address into the client at your provider. It can be different for each connection. The sources do not agree if the plans Plus and Pro can add a custom MCP server.
+ChatGPT can use static credentials, so the sign-in provider needs no dynamic client registration ([custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server)). Add the server `https://coach.example.com/mcp` and enter the client ID and the client secret. ChatGPT shows a redirect URI ([authentication](https://developers.openai.com/plugins/build/auth)). Copy this address into the client at your sign-in provider. It can be different for each connection. The sources do not agree if the plans Plus and Pro can add a custom MCP server.
 
 ## Set up Zitadel
 
-The coach works with each OIDC provider that issues access tokens as signed JWTs. These steps use [Zitadel](https://zitadel.com). Make a separate project for the coach. Then a token for another server of yours does not open the coach.
+The coach works with each sign-in provider that supports OIDC and issues access tokens as signed JWTs. These steps use [Zitadel](https://zitadel.com). Make a separate project for the coach. Then a token for another server of yours does not open the coach.
 
 1. Make a new project.
 2. In the project, make an application of the type **Web**.
@@ -169,6 +187,8 @@ The audience is the **project ID** (Zitadel also calls it resource ID). The subj
 
 A client that gets `421` used a host name that the coach does not accept. Set `BODYHOOK_PUBLIC_URL`, or let the reverse proxy send the host name of this address.
 
+A client that gets `403` sent an `Origin` header that the coach does not accept. A browser sends this header. The coach accepts the origin of `BODYHOOK_PUBLIC_URL` and the origins of `localhost`, `127.0.0.1` and `[::1]`.
+
 The log of the coach says why it rejected a token, for example `ExpiredSignatureError` (expired), `InvalidAudienceError` (wrong audience), `InvalidIssuerError` or `the discovery document names another issuer` (wrong `BODYHOOK_OIDC_ISSUER`), `DecodeError` (not a JWT, for example the token type Bearer) or `this user is not allowed (...1234)`. The log has no token. The client gets only `401`.
 
-The coach keeps the keys of the provider for one hour. It asks the provider again for a key that it does not know, but not more than one time in 30 seconds.
+The coach keeps the keys of the sign-in provider for one hour. It asks the sign-in provider again for a key that it does not know, but not more than one time in 30 seconds. A request to the sign-in provider ends after 10 seconds, and the coach reads at most 1 MiB of a reply.

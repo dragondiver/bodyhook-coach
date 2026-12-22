@@ -5,8 +5,12 @@ import json
 import logging
 import subprocess
 import sys
+import threading
 import time
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx2
 import jwt
 import pytest
 from conftest import AUTH, EXAMPLE, TOKEN
@@ -14,6 +18,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
+from bodyhook_coach import oidc
 from bodyhook_coach.app import create_app
 from bodyhook_coach.oidc import Rejected
 from bodyhook_coach.settings import Oidc, Settings, SettingsError
@@ -233,6 +238,80 @@ def test_a_wrong_discovery_document_is_401(client, provider, discovery):
     provider.discovery = discovery
     assert list_tools(client, token()).status_code == 401
     assert len(provider.requests) == 1  # it does not fetch keys from there
+
+
+def test_a_key_with_an_algorithm_opens_only_for_this_algorithm(client, provider):
+    provider.keys = [jwk(KEY, "k1") | {"alg": "RS256"}]
+    assert list_tools(client, token()).status_code == 200
+    assert list_tools(client, token(algorithm="PS256")).status_code == 401
+
+
+@contextmanager
+def web_server(reply):
+    """A local server. `reply(handler)` writes the answer to a GET."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            try:
+                reply(self)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the coach stopped to read
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as served:
+        threading.Thread(target=served.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{served.server_port}/"
+        finally:
+            served.shutdown()
+
+
+def answer(body: bytes, status: int = 200, **headers):
+    def reply(handler):
+        handler.send_response(status)
+        for name, value in headers.items():
+            handler.send_header(name, value)
+        handler.end_headers()
+        handler.wfile.write(body)
+
+    return reply
+
+
+def test_a_reply_of_the_provider_is_read():
+    with web_server(answer(b'{"keys": []}')) as url:
+        assert oidc.fetch_json(url) == {"keys": []}
+
+
+def test_a_reply_that_drips_has_a_total_time_limit(monkeypatch):
+    monkeypatch.setattr(oidc, "FETCH_TIMEOUT_S", 0.5)
+
+    def drip(handler):
+        handler.send_response(200)
+        handler.end_headers()
+        for _ in range(100):  # 5 s in all, each read is fast
+            handler.wfile.write(b" ")
+            handler.wfile.flush()
+            time.sleep(0.05)
+
+    with web_server(drip) as url:
+        began = time.monotonic()
+        with pytest.raises(TimeoutError):
+            oidc.fetch_json(url)
+        assert time.monotonic() - began < 3
+
+
+def test_a_reply_has_a_size_limit(monkeypatch):
+    monkeypatch.setattr(oidc, "MAX_REPLY_BYTES", 1000)
+    with web_server(answer(b'"' + b"a" * 5000 + b'"')) as url, pytest.raises(Rejected, match="too large"):
+        oidc.fetch_json(url)
+
+
+@pytest.mark.parametrize("status", [302, 500])
+def test_a_redirect_or_an_error_of_the_provider_is_not_followed(status):
+    with web_server(answer(b"{}", status, Location="/other")) as url, pytest.raises(httpx2.HTTPStatusError):
+        oidc.fetch_json(url)
 
 
 def test_rejected_is_an_exception_without_values():

@@ -1,7 +1,12 @@
 """The tools of the MCP server over HTTP. The data is invented."""
 
+import json
 import logging
+import socket
+import threading
+import time
 from datetime import UTC, date, datetime, timedelta
+from urllib.parse import urlsplit
 
 import anyio
 import httpx2
@@ -13,6 +18,7 @@ from mcp.client.streamable_http import streamable_http_client
 from test_scores_reader_recovery import fill
 
 from bodyhook_coach import mcp_results
+from bodyhook_coach import mcp_server as server
 from bodyhook_coach.settings import Settings
 
 MCP_TOKEN = "m" * 32
@@ -136,7 +142,10 @@ def test_recovery_without_a_number_says_the_counts(client, app):
     app.state.store._db.execute("DELETE FROM samples WHERE start < '2030-03-06'")
     recovery = ok(client, "get_day", date="2030-03-15")["recovery"]
     assert recovery["number"] is None
-    assert codes(recovery["reasons"]) == ["no_baseline"]
+    assert [(r["code"], r["measurement"]) for r in recovery["reasons"]] == [
+        ("no_baseline", "hrv"),
+        ("no_baseline", "sleeping_heart_rate"),
+    ]
     hrv = recovery["hrv"]
     assert (hrv["nights_in_baseline"], hrv["baseline_nights_required"]) == (2, 14)
     assert "2" in hrv["reason"]["text"] and "14" in recovery["reasons"][0]["text"]
@@ -195,7 +204,55 @@ def test_a_trend_has_numbers_reasons_and_versions_without_measurements(client, a
         assert last[name] == {k: day[name][k] for k in ("number", "formula_version", "reasons")}
     first = result["days"][0]
     assert first["recovery"]["number"] is None
-    assert codes(first["recovery"]["reasons"]) == ["no_baseline"]
+    assert codes(first["recovery"]["reasons"]) == ["no_baseline", "no_baseline"]
+
+
+def test_a_reason_names_its_measurement_and_has_its_counts(client, app):
+    fill(app.state.store, DAY)
+    app.state.store._db.execute("DELETE FROM samples WHERE type = 'heartbeat_series'")
+    day = ok(client, "get_day", date="2030-03-15")
+    assert day["recovery"]["number"] is not None  # from the sleeping heart rate only
+    last = ok(client, "get_trend", end_date="2030-03-15", days=1)["days"][0]
+    for reasons in (day["recovery"]["reasons"], last["recovery"]["reasons"]):
+        assert [(r["code"], r["measurement"]) for r in reasons] == [
+            ("no_heartbeat_series", "hrv"),
+            ("no_baseline", "hrv"),
+        ]
+        assert "0" in reasons[1]["text"]
+    assert day["sleep"]["reasons"] == [] or day["sleep"]["reasons"][0]["measurement"] is None
+
+
+def waiting(app, failed: int) -> None:
+    """A batch that waits for processing, or that failed and stops the queue."""
+    app.state.worker.stop()
+    app.state.store._db.execute(
+        "INSERT INTO batches (installation_id, batch_id, run_id, received_at, size, state, failed)"
+        " VALUES ('i', ?, 'r', '2030-03-16T08:30:00.000Z', 0, 0, ?)",
+        (f"waiting-{failed}", failed),
+    )
+
+
+@pytest.mark.parametrize("failed", [0, 1])
+def test_a_batch_that_waits_makes_each_day_not_complete(client, app, failed):
+    received(app, "2030-03-16T08:00:00.000Z")
+    waiting(app, failed)
+    assert codes(ok(client, "get_day", date="2030-03-15")["reasons"]) == ["day_not_complete"]
+    for entry in ok(client, "get_trend", end_date="2030-03-15", days=3)["days"]:
+        assert codes(entry["reasons"]) == ["day_not_complete"]
+
+
+def test_a_day_is_complete_when_all_batches_are_processed(client, app):
+    received(app, "2030-03-16T08:00:00.000Z")
+    assert ok(client, "get_day", date="2030-03-15")["reasons"] == []
+    for entry in ok(client, "get_trend", end_date="2030-03-15", days=3)["days"]:
+        assert entry["reasons"] == []
+
+
+@pytest.mark.parametrize("name", ["get_day", "get_trend"])
+def test_the_description_of_a_tool_stands_without_the_instructions(client, name):
+    tools = {t["name"]: t for t in rpc(client, "tools/list").json()["result"]["tools"]}
+    assert "day_not_complete" in tools[name]["description"]
+    assert "strain 0" in tools[name]["description"]
 
 
 @pytest.mark.parametrize(
@@ -203,6 +260,8 @@ def test_a_trend_has_numbers_reasons_and_versions_without_measurements(client, a
     [
         ("get_trend", {"days": 29}, "from 1 to 28"),
         ("get_trend", {"days": 0}, "from 1 to 28"),
+        ("get_trend", {"days": True}, "from 1 to 28"),
+        ("get_trend", {"days": False}, "from 1 to 28"),
         ("get_trend", {"end_date": "2030-03-17"}, "in the future"),
         ("get_day", {"date": "2030-03-17"}, "in the future"),
         ("get_day", {"date": "15.03.2030"}, "YYYY-MM-DD"),
@@ -275,10 +334,6 @@ def test_the_client_of_the_sdk_can_call_a_tool(live_server, mode):
 
 
 def test_ingest_answers_while_a_trend_is_calculated(live_server, monkeypatch):
-    import threading
-
-    import bodyhook_coach.mcp_server as server
-
     started, release = threading.Event(), threading.Event()
     running = []
 
@@ -313,6 +368,64 @@ def test_ingest_answers_while_a_trend_is_calculated(live_server, monkeypatch):
         for thread in threads:
             thread.join(30)
     assert [r.status_code for r in replies] == [200, 200] and len(running) == 2
+
+
+def raw_call(url: str, modern: bool) -> socket.socket:
+    """A `tools/call` of get_trend on its own connection. The caller closes it to go away."""
+    params: dict = {"name": "get_trend", "arguments": {}}
+    head = ""
+    if modern:
+        params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        head = "MCP-Protocol-Version: 2026-07-28\r\nMcp-Method: tools/call\r\nMcp-Name: get_trend\r\n"
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}).encode()
+    address = urlsplit(url)
+    assert address.hostname and address.port
+    connection = socket.create_connection((address.hostname, address.port))
+    connection.sendall(
+        (
+            f"POST /mcp HTTP/1.1\r\nHost: {address.netloc}\r\nAuthorization: Bearer {MCP_TOKEN}\r\n"
+            f"Accept: application/json, text/event-stream\r\nContent-Type: application/json\r\n{head}"
+            f"Content-Length: {len(body)}\r\n\r\n"
+        ).encode()
+        + body
+    )
+    return connection
+
+
+@pytest.mark.parametrize("modern", [False, True])
+def test_a_call_whose_client_is_gone_does_not_start(live_server, monkeypatch, caplog, modern):
+    started, release = threading.Event(), threading.Event()
+    running = []
+
+    def slow(*args):
+        running.append(1)
+        started.set()
+        assert release.wait(20)
+        return []
+
+    monkeypatch.setattr(server, "read_trend", slow)
+    first = raw_call(live_server, modern)
+    assert started.wait(10)
+    with caplog.at_level(logging.INFO, logger=server.log.name):
+        try:
+            second = raw_call(live_server, modern)
+            time.sleep(0.5)  # the second call reaches its wait
+            second.close()
+            time.sleep(0.5)
+        finally:
+            release.set()
+        first.settimeout(10)
+        assert first.recv(65536).startswith(b"HTTP/1.1 200")  # a call with a client gets its reply
+        first.close()
+        deadline = time.monotonic() + 10
+        while "the client is gone" not in caplog.text and time.monotonic() < deadline:
+            time.sleep(0.02)
+    assert "tool get_trend not started: the client is gone" in caplog.text
+    assert len(running) == 1
 
 
 def test_the_day_before_a_clock_change_ends_at_the_right_instant(client, app):

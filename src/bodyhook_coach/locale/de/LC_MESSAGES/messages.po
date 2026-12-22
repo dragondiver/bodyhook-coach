@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Bodyhook Coach\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 09:13+0100\n"
+"POT-Creation-Date: 2026-12-22 09:41+0100\n"
 "PO-Revision-Date: 2026-12-20 14:51+0100\n"
 "Last-Translator: Bodyhook Coach contributors\n"
 "Language: de\n"
@@ -466,16 +466,16 @@ msgstr ""
 "sowie max_heart_rate und year_of_birth im Profil."
 
 #. Translators: Text for the reason code day_not_complete in a result of the
-#. coach. The iPhone app
-#. did not send data after the end of this day, so data of the day can be
-#. missing. The scores of the
-#. day can change when the app sends again.
+#. coach. Either the
+#. iPhone app did not send data after the end of this day, or data that it sent
+#. still waits for
+#. processing in the coach. The scores of the day can change.
 msgid ""
-"The coach did not receive data after the end of this day, so these values"
-" are an interim state."
+"The coach does not have all data for this day yet, or some data still "
+"waits for processing. The numbers are an interim state."
 msgstr ""
-"Der Coach hat nach dem Ende dieses Tages keine Daten empfangen, deshalb "
-"sind diese Werte ein Zwischenstand."
+"Der Coach hat noch nicht alle Daten dieses Tages, oder einige Daten "
+"warten noch auf die Verarbeitung. Die Zahlen sind ein Zwischenstand."
 
 #. Translators: Error text of the receiver at startup, in the log of the
 #. program. The operator

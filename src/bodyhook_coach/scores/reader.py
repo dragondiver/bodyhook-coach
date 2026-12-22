@@ -9,9 +9,9 @@ import math
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from typing import Protocol
 
 from ..profile import Profile
-from ..store import Store
 from .day import day_bounds
 from .recovery import (
     BASELINE_NIGHTS,
@@ -45,6 +45,20 @@ MAX_VITAL_SAMPLE_LENGTH = timedelta(hours=24)
 # The query uses `end > start`. A sample of length 0 at the start of the sleep would not pass, so
 # the query starts one millisecond earlier. The calculation drops what starts before the sleep.
 QUERY_SLACK = timedelta(milliseconds=1)
+
+
+class Samples(Protocol):
+    """What the readers of one day need: a `Store`, a `Reader` or a `PeriodSamples`."""
+
+    def samples_overlapping(self, sample_type: str, start: str, end: str, start_floor: str) -> list[str]: ...
+
+
+class SampleRows(Samples, Protocol):
+    """What a period loads from: a `Store` or a `Reader`."""
+
+    def rows_overlapping(
+        self, sample_type: str, start: str, end: str, start_floor: str
+    ) -> list[tuple[str, str, str]]: ...
 
 
 def parse_time(text: str) -> datetime:
@@ -86,7 +100,7 @@ UNUSABLE_ROW = (ValueError, TypeError, KeyError, AttributeError, OverflowError)
 
 
 def read_sleep_samples(
-    store: Store,
+    store: Samples,
     first_day: date,
     last_day: date,
     default_time_zone: str,
@@ -114,7 +128,7 @@ def window_start(first_day: date, default_time_zone: str) -> datetime:
 
 
 def read_sleep_days(
-    store: Store,
+    store: Samples,
     first_day: date,
     last_day: date,
     default_time_zone: str,
@@ -160,7 +174,7 @@ def _parse(parse, raw: str):
 
 
 def _load(
-    store: Store,
+    store: Samples,
     sample_type: str,
     start: datetime,
     end: datetime,
@@ -186,7 +200,7 @@ def _load(
     return result
 
 
-def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryResult:
+def read_recovery(store: Samples, day: date, default_time_zone: str) -> RecoveryResult:
     """The recovery of `day`. One query for the sleep, two for each night with a main sleep (heart
     rate and heartbeat series, only the span of that sleep), and one each for the respiratory rate
     and the wrist temperature over all nights. A day costs at most 1 + 2 * 35 + 2 = 73 queries.
@@ -234,7 +248,7 @@ def read_recovery(store: Store, day: date, default_time_zone: str) -> RecoveryRe
 
 
 def read_sleep_score(
-    store: Store, day: date, default_time_zone: str, target_hours: float = DEFAULT_TARGET_HOURS
+    store: Samples, day: date, default_time_zone: str, target_hours: float = DEFAULT_TARGET_HOURS
 ) -> SleepScore:
     """The sleep score of `day`. One query: the sleep samples of the last 7 nights. A row that cannot
     be read is skipped and counted in `skipped_samples`."""
@@ -271,7 +285,7 @@ def parse_heart_rate_sample(raw: str) -> HeartRateSample | None:
     return HeartRateSample(parse_time(data["start"]), parse_time(data["end"]), data["value"], points)
 
 
-def read_strain(store: Store, day: date, profile: Profile) -> StrainResult:
+def read_strain(store: Samples, day: date, profile: Profile) -> StrainResult:
     """The strain of `day`. Queries, all read-only:
 
     - 1 for the workouts of the last 28 days,
@@ -340,7 +354,7 @@ class DayScores:
     strain: StrainResult
 
 
-def read_day(store: Store, day: date, profile: Profile) -> DayScores:
+def read_day(store: Samples, day: date, profile: Profile) -> DayScores:
     """The three scores of one day, each with its own queries."""
     target = profile.sleep_target_hours
     return DayScores(
@@ -368,7 +382,7 @@ class PeriodSamples:
     functions make the same results as with the store.
     """
 
-    def __init__(self, store: Store, first_day: date, last_day: date, default_time_zone: str):
+    def __init__(self, store: SampleRows, first_day: date, last_day: date, default_time_zone: str):
         self._store = store
         begin = window_start(first_day - timedelta(days=DAYS_BEFORE), default_time_zone)
         self._begin = format_time(begin - MAX_SAMPLE_LENGTH)
@@ -400,11 +414,11 @@ class PeriodSamples:
         return self._parsed[key]
 
 
-def read_trend(store: Store, first_day: date, last_day: date, profile: Profile) -> list[DayScores]:
+def read_trend(store: SampleRows, first_day: date, last_day: date, profile: Profile) -> list[DayScores]:
     """`read_day` for each day from `first_day` to `last_day`, both included, from samples that are
     loaded one time."""
     samples = PeriodSamples(store, first_day, last_day, profile.time_zone)
     return [
-        read_day(samples, first_day + timedelta(days=n), profile)  # type: ignore[arg-type]
+        read_day(samples, first_day + timedelta(days=n), profile)
         for n in range((last_day - first_day).days + 1)
     ]

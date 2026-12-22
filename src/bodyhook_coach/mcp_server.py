@@ -19,15 +19,17 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import anyio
 import anyio.to_thread
 from fastapi import FastAPI, Request
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp_types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import BeforeValidator
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 from starlette.types import Receive, Scope, Send
@@ -74,18 +76,24 @@ INSTRUCTIONS = (
     "exist. This is not a medical device: give no diagnosis.\n\n"
     "get_day gives one day with the measurements. get_trend gives up to 28 days with the numbers "
     "only. A day with the reason day_not_complete can still change. A day without a workout in the "
+    "data has strain 0. A recovery number can come from one measurement only: a reason with a "
+    "measurement says that this measurement is not in the number. Days with different measurements "
+    "behind the number are not directly comparable."
+)
+DAY_NOTE = (
+    " A day with the reason day_not_complete is an interim state. A day without a workout in the "
     "data has strain 0."
 )
 GET_DAY = (
     "Recovery, sleep and strain of one day with number, measurements, rating, reasons and formula "
     "version. date: YYYY-MM-DD, default today in the time zone of the user. A night belongs to the "
     "day on which it ends, a workout to the day on which it starts."
-)
+) + DAY_NOTE
 GET_TREND = (
     "The numbers, reasons and formula versions of recovery, sleep and strain for each day of a "
     "period, without measurements. end_date: last day, YYYY-MM-DD, default today. days: number of "
     "days, 1 to 28, default 28."
-)
+) + DAY_NOTE
 
 
 class _KindOnly(logging.Handler):
@@ -118,6 +126,10 @@ class _ToolFailure(Exception):
         self.text = text
 
 
+# `true` is not a number of days. Pydantic would read it as 1; 0 gets the text of the range.
+Days = Annotated[int, BeforeValidator(lambda value: 0 if isinstance(value, bool) else value)]
+
+
 class McpService:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -125,6 +137,7 @@ class McpService:
         self.verifier = OidcVerifier(settings.oidc) if settings.oidc else None
         self._server: MCPServer | None = None
         self._limiter: anyio.CapacityLimiter | None = None
+        self._turn: anyio.Lock | None = None
 
     # --- The tools --------------------------------------------------------------------------------
 
@@ -134,21 +147,28 @@ class McpService:
             read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
         )
 
-        async def get_day(date: str | None = None) -> DayResult:
-            return await self._call("get_day", partial(self.day, date))
+        async def get_day(ctx: Context, date: str | None = None) -> DayResult:
+            return await self._call("get_day", ctx, partial(self.day, date))
 
-        async def get_trend(end_date: str | None = None, days: int = MAX_DAYS) -> TrendResult:
-            return await self._call("get_trend", partial(self.trend, end_date, days))
+        async def get_trend(ctx: Context, end_date: str | None = None, days: Days = MAX_DAYS) -> TrendResult:
+            return await self._call("get_trend", ctx, partial(self.trend, end_date, days))
 
         server.add_tool(get_day, description=GET_DAY, annotations=read_only)
         server.add_tool(get_trend, description=GET_TREND, annotations=read_only)
         return server
 
-    async def _call(self, name: str, work: Callable):
-        """Runs `work` in a thread, one call at a time. An expected failure is an error result with
-        its text. Nothing else leaves the coach."""
+    async def _call(self, name: str, context: Context, work: Callable) -> Any:
+        """Runs `work` in a thread, one call at a time. A call whose client is gone when its turn
+        comes does not start. An expected failure is an error result with its text. Nothing else
+        leaves the coach."""
+        assert self._turn is not None
         try:
-            return await anyio.to_thread.run_sync(work, limiter=self._limiter)
+            async with self._turn:
+                request = context.request_context.request
+                if request is not None and await request.is_disconnected():
+                    log.info("tool %s not started: the client is gone", name)
+                    return CallToolResult(content=[], is_error=True)  # nobody reads it
+                return await anyio.to_thread.run_sync(work, limiter=self._limiter)
         except _ToolFailure as failure:
             text = failure.text
         except Exception as error:  # noqa: BLE001 - no internals in a result, no message in the log
@@ -191,7 +211,8 @@ class McpService:
         day = self._date(text, profile)
         reader = Reader(self.settings.db_path)
         try:
-            return day_result(read_day(reader, day, profile), reader.last_received_at(), profile)
+            scores = read_day(reader, day, profile)
+            return day_result(scores, reader.last_received_at(), reader.has_waiting_batches(), profile)
         finally:
             reader.close()
 
@@ -203,7 +224,7 @@ class McpService:
         reader = Reader(self.settings.db_path)
         try:
             scores = read_trend(reader, last - timedelta(days=days - 1), last, profile)
-            return trend_result(scores, reader.last_received_at(), profile)
+            return trend_result(scores, reader.last_received_at(), reader.has_waiting_batches(), profile)
         finally:
             reader.close()
 
@@ -226,7 +247,8 @@ class McpService:
     async def run(self):
         """For the lifespan of the app."""
         _quiet_sdk()
-        self._limiter = anyio.CapacityLimiter(1)  # at most one calculation at a time
+        self._turn = anyio.Lock()  # at most one calculation at a time
+        self._limiter = anyio.CapacityLimiter(1)  # its own thread, not one of /ingest
         server = self._build()
         server.streamable_http_app(
             streamable_http_path=PATH,
@@ -292,7 +314,8 @@ class McpService:
                     await send(message)
 
                 try:
-                    await service._server.session_manager.handle_request(scope, receive, watch)  # type: ignore[union-attr]
+                    assert service._server is not None  # the lifespan of the app is running
+                    await service._server.session_manager.handle_request(scope, receive, watch)
                 except Exception as error:  # noqa: BLE001 - nothing may escape with a message
                     _log_kind("MCP request failed", error)
                     if not started:

@@ -158,6 +158,10 @@ class Reader:
         (value,) = self._db.execute("SELECT MAX(received_at) FROM batches WHERE state = 1").fetchone()
         return value
 
+    def has_waiting_batches(self) -> bool:
+        """True if a batch waits for processing, also a failed one that stops the queue."""
+        return self._db.execute("SELECT 1 FROM batches WHERE state = 0 LIMIT 1").fetchone() is not None
+
     def close(self) -> None:
         self._db.close()  # ends the transaction
 

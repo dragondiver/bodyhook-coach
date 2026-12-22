@@ -111,3 +111,22 @@ def test_the_trend_loads_each_row_one_time(store, settings):
     assert types["heartbeat_series"] <= nights
     assert types["heart_rate"] <= nights + workouts
     assert len(calls) <= 4 + 2 * nights + workouts
+
+
+def test_a_reader_sees_one_state_of_the_database(store, settings):
+    def add_a_batch():
+        store._db.execute(
+            "INSERT INTO batches (installation_id, batch_id, run_id, received_at, size, state)"
+            " VALUES ('i', 'new', 'r', '2031-01-01T00:00:00.000Z', 0, 0)"
+        )
+
+    reader = Reader(settings.db_path)
+    try:
+        before = reader.last_received_at(), reader.has_waiting_batches()  # the first read
+        add_a_batch()
+        assert (reader.last_received_at(), reader.has_waiting_batches()) == before
+    finally:
+        reader.close()
+    later = Reader(settings.db_path)
+    assert later.has_waiting_batches()
+    later.close()
