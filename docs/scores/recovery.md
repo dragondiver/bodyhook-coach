@@ -2,7 +2,7 @@
 
 [Deutsch](recovery.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, 50 is the normal value of the user, and one standard deviation of the baseline is 50 points (step 7). The baseline is the 28 nights before the last 7 nights, with a minimum of 14 nights (step 5). Steps 1 to 8 are decided, with their small rules (convention, decided 21.12.2026). The reason codes are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, 50 is the normal value of the user, and one standard deviation of the baseline is 50 points (step 7). The baseline is the 28 nights before the last 7 nights, with a minimum of 14 nights (step 5). Steps 1 to 8 are decided, with their small rules (convention, decided 21.12.2026). The reason codes are decided (22.12.2026). The [overview](README.md) explains the marks "Source" and "Convention".
 
 Recovery compares two measurements from the main sleep with the baseline of the user: heart rate variability and sleeping heart rate. It does not compare the user with other persons.
 
@@ -94,13 +94,13 @@ Mark: studies support a change from the personal baseline as a sign of illness (
 
 ## Missing data
 
-| Condition | Result | Reason code (proposed) |
+| Condition | Result | Reason code |
 |---|---|---|
 | Less than 14 nights in the baseline | Measurements only, no rating, no number | `no_baseline` |
 | Less than 5 nights with a value in the last 7 nights | No rating, no number | `too_few_nights` |
-| No heartbeat series, heart rate is available | Number from the sleeping heart rate only | `no_heartbeat_series` |
+| No night in 35 nights has 2 usable heartbeat series, sleeping heart rate is available | Number from the sleeping heart rate only | `no_heartbeat_series` |
 | No main sleep on the day | No result for the day | `no_sleep` |
-| Proposed: no sleeping heart rate in 35 nights, heartbeat series are available | Number from the RMSSD only | `no_heart_rate` |
+| No sleeping heart rate in 35 nights, heartbeat series are available | Number from the RMSSD only | `no_sleeping_heart_rate` |
 | The standard deviation of the baseline is 0 | The measurement has no z value and is not part of the number. If no other measurement gives a z value: no number. | `no_baseline_variation` |
 
 With `no_baseline`, the coach says how many nights are available and how many it needs.

@@ -2,7 +2,7 @@
 
 [English](sleep.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Regel für den Hauptschlaf (die Quelle wird für jeden Block gewählt) ist entschieden. Die Grund-Codes und der Hinweis `sleep_truncated` sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, und die Schritte 1 bis 5 beschreiben ihre Berechnung. Die Regel für den Hauptschlaf (die Quelle wird für jeden Block gewählt) ist entschieden. Die Grund-Codes, mit `sleep_truncated`, sind entschieden (22.12.2026). Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Sleep bewertet den Hauptschlaf einer Nacht an veröffentlichten Schwellen für Erwachsene. Der Score hat drei Teile: Dauer, Effizienz und Regelmäßigkeit. Die Schlafphasen stehen als Messwerte im Ergebnis, ändern die Zahl aber nicht.
 
@@ -85,14 +85,14 @@ Es gibt veröffentlichte Schwellen. Bei Erwachsenen zeigen 21 bis 30 % REM-Schla
 
 ## Fehlende Daten
 
-| Bedingung | Ergebnis | Grund-Code (vorgeschlagen) |
+| Bedingung | Ergebnis | Grund-Code |
 |---|---|---|
 | Keine Schlaf-Samples an dem Tag | Kein Ergebnis | `no_sleep` |
 | Quelle ohne Phasen (nur `asleep_unspecified`) | Die Phasen fehlen, die Zahl bleibt | `no_stages` |
 | Quelle mit Phasen (Kern, Tief oder REM) und ohne `awake`-Samples | Wachzeit 0, Effizienz 100 %, die Zahl bleibt | keiner |
 | Quelle nur mit `asleep_unspecified` und ohne `awake`-Samples | Dauer, Regelmäßigkeit und die anderen Messwerte, keine Effizienz, keine Zahl | `no_awake_samples` |
 | Weniger als 5 Nächte in den letzten 7 Nächten | Zahl ohne Regelmäßigkeit | `no_regularity` |
-| Vorgeschlagen: Der Hauptschlaf kann vor den geladenen Samples beginnen (`truncated`) | Die Teile, keine Zahl | `sleep_truncated` |
+| Der Hauptschlaf kann vor den geladenen Samples beginnen (`truncated`) | Die Teile, keine Zahl | `sleep_truncated` |
 
 Der Coach kann die Zahl ab der ersten Nacht berechnen.
 

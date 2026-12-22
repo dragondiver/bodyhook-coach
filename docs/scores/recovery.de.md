@@ -2,7 +2,7 @@
 
 [English](recovery.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, 50 ist der Normalwert des Nutzers, und eine Standardabweichung der Baseline sind 50 Punkte (Schritt 7). Die Baseline sind die 28 Nächte vor den letzten 7 Nächten, mit mindestens 14 Nächten (Schritt 5). Die Schritte 1 bis 8 sind entschieden, mit ihren kleinen Regeln (Konvention, entschieden am 21.12.2026). Die Grund-Codes sind vorgeschlagen. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100, 50 ist der Normalwert des Nutzers, und eine Standardabweichung der Baseline sind 50 Punkte (Schritt 7). Die Baseline sind die 28 Nächte vor den letzten 7 Nächten, mit mindestens 14 Nächten (Schritt 5). Die Schritte 1 bis 8 sind entschieden, mit ihren kleinen Regeln (Konvention, entschieden am 21.12.2026). Die Grund-Codes sind entschieden (22.12.2026). Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Recovery vergleicht zwei Messwerte aus dem Hauptschlaf mit der Baseline des Nutzers: die Herzfrequenzvariabilität und den Schlafpuls. Recovery vergleicht den Nutzer nicht mit anderen Personen.
 
@@ -94,13 +94,13 @@ Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen e
 
 ## Fehlende Daten
 
-| Bedingung | Ergebnis | Grund-Code (vorgeschlagen) |
+| Bedingung | Ergebnis | Grund-Code |
 |---|---|---|
 | Weniger als 14 Nächte in der Baseline | Nur Messwerte, keine Einordnung, keine Zahl | `no_baseline` |
 | Weniger als 5 Nächte mit einem Wert in den letzten 7 Nächten | Keine Einordnung, keine Zahl | `too_few_nights` |
-| Keine Herzschlagserie, Herzfrequenz ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
+| Keine Nacht in 35 Nächten hat 2 nutzbare Herzschlagserien, Schlafpuls ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
 | Kein Hauptschlaf an dem Tag | Kein Ergebnis für den Tag | `no_sleep` |
-| Vorgeschlagen: kein Schlafpuls in 35 Nächten, Herzschlagserien sind da | Zahl nur aus RMSSD | `no_heart_rate` |
+| Kein Schlafpuls in 35 Nächten, Herzschlagserien sind da | Zahl nur aus RMSSD | `no_sleeping_heart_rate` |
 | Die Standardabweichung der Baseline ist 0 | Der Messwert hat keinen z-Wert und gehört nicht zur Zahl. Gibt kein anderer Messwert einen z-Wert: keine Zahl. | `no_baseline_variation` |
 
 Bei `no_baseline` sagt der Coach, wie viele Nächte da sind und wie viele er braucht.

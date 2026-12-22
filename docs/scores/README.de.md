@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Jedes Dokument sagt am Anfang, welche Schritte entschieden und welche vorgeschlagen sind.
+Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Die Regeln in diesen Dokumenten sind entschieden.
 
 Der Coach berechnet für jeden Tag drei Scores:
 
@@ -39,25 +39,21 @@ Ein neuer Schritt braucht eine Quelle, bevor er in den Code kommt. Gibt es keine
 
 ## Regeln für alle Scores
 
-Jede Regel sagt, ob sie entschieden oder vorgeschlagen ist.
-
 ### Tag
 
-Diese Regel ist entschieden. Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers. Der Coach tut dasselbe, wenn die Zeitzone des Samples ungültig ist.
+Ein Tag ist ein Kalendertag in der Zeitzone des Nutzers. Eine Nacht gehört zu dem Tag, an dem sie endet. Ein Workout gehört zu dem Tag, an dem es beginnt. Die Zeitzone kommt aus dem Sample. Hat das Sample keine Zeitzone, nimmt der Coach die Zeitzone aus dem Profil des Nutzers. Der Coach tut dasselbe, wenn die Zeitzone des Samples ungültig ist.
 
 Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zone` im Datenformat optional ist. Auf einer Reise in eine andere Zeitzone kann der Beginn des Tages um einige Stunden falsch sein.
 
 ### Hauptschlaf
 
-Diese Regel ist entschieden.
-
 1. Der Coach bildet die Blöcke für jede Quelle einzeln. Er fasst Schlaf-Samples einer Quelle, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen. Samples verschiedener Quellen werden nie zu einem Block zusammengefasst.
 2. Eine Uhr hat nur dort Vorrang vor anderen Quellen, wo sich Blöcke zweier Quellen zeitlich überlappen. Dann zählt der Block der Uhr, und der überlappende Block der anderen Quelle wird ignoriert, aber nur, wenn der Block der Uhr mindestens halb so lang ist wie der andere Block. Ist er kürzer, zählt der längere Block, und der Block der Uhr wird ignoriert. Ein Block, der keinen anderen Block überlappt, bleibt.
 3. Der Hauptschlaf ist der längste Block, der an dem Tag endet, aus jeder Quelle. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen mit ihrer Quelle, sie ändern aber keine Zahl.
 
-Die Länge eines Blocks ist die Zeit von seinem ersten bis zu seinem letzten Sample. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0. Diese Einzelheiten sind entschieden.
+Die Länge eines Blocks ist die Zeit von seinem ersten bis zu seinem letzten Sample. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0.
 
-Diese Einzelheiten sind vorgeschlagen und nicht entschieden:
+Außerdem folgt der Coach diesen Regeln:
 
 - Zwei Blöcke überlappen sich, wenn sie Zeit teilen. Blöcke, die sich nur berühren (einer endet, wo der andere beginnt), überlappen sich nicht.
 - Ein ignorierter Block wird als Ganzes ignoriert. Der Coach schneidet ihn nicht zu.
@@ -70,17 +66,17 @@ Vermerk: Konvention. Eine Quelle, die keine Herzschlagserien schreibt (zum Beisp
 
 ### Baseline
 
-Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die beiden Zeiträume überschneiden sich nicht, der Coach braucht also 21 Nächte bis zur ersten Recovery-Zahl. Die volle Baseline aus 28 Nächten hat er nach 35 Nächten. Bis zur ersten Zahl zeigt er die Messwerte und sagt, wie viele Nächte da sind. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
+Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindestens 14 Nächte mit einem Wert. Die beiden Zeiträume überschneiden sich nicht, der Coach braucht also 21 Nächte bis zur ersten Recovery-Zahl. Die volle Baseline aus 28 Nächten hat er nach 35 Nächten. Bis zur ersten Zahl zeigt er die Messwerte und sagt, wie viele Nächte da sind. Die Quellen stehen im [Dokument zu Recovery](recovery.de.md).
 
 ### Profil
 
-Diese Regel ist vorgeschlagen. Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
+Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer. Es enthält auch die Sprache der Texte zu den Grund-Codes.
 
 Vermerk: Konvention.
 
 ### Speicherung
 
-Diese Regel ist entschieden. Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
+Der Coach speichert keine Ergebnisse. Er berechnet jeden Score aus den Samples, wenn ein Aufrufer danach fragt. Jedes Ergebnis enthält die Formelversion.
 
 Vermerk: Konvention. Samples können spät ankommen, und die App kann ein Sample löschen. Ein gespeichertes Ergebnis zeigt eine solche Änderung nicht. Ein Ergebnis, das der Coach aus den Samples berechnet, ist immer aktuell.
 

@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 2, 4 und 6 sind entschieden. Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Ebenfalls entschieden (Konvention, 21.12.2026): das Alter, das Profil ohne Geschlecht, die Zeit eines Herzfrequenzwerts, der Tag ohne Workout, der Tag ohne Herzfrequenz, die letzten 28 Tage und Workouts, die sich überlappen. Alles andere in diesem Dokument ist vorgeschlagen und nicht entschieden. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Alle Regeln in diesem Dokument sind entschieden (21.12.2026 und 22.12.2026). Der Score hat eine Zahl von 0 bis 100. Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -33,11 +33,11 @@ Der Coach benutzt den mittleren Schlafpuls der Baseline (siehe [Recovery](recove
 
 Vermerk: Konvention. Die Formel von Banister benutzt den Ruhepuls. Die Arbeiten, die die Formel drucken, sagen nicht, wie er im Alltag zu messen ist. Der Coach berechnet den Schlafpuls aus den Herzfrequenz-Samples, der Wert ändert sich deshalb nicht, wenn der Nutzer das Gerät wechselt. Der Schlafpuls ist nicht derselbe Wert wie der Ruhepuls einer wachen Person. Der Unterschied ist an jedem Tag gleich, der Vergleich von Tagen bleibt deshalb richtig.
 
-Vorgeschlagen: Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples, wie bei Recovery.
+Die Baseline ist die Baseline des Tages, für den der Coach den Strain berechnet. Eine Nacht braucht 30 Schlafpuls-Samples, wie bei Recovery. Vermerk: Konvention.
 
 Der Schlafpuls einer Nacht kommt nur von der Quelle des Hauptschlafs dieser Nacht, wie bei Recovery.
 
-Vorgeschlagen: Die `heart_rate`-Samples im Workout werden nicht nach Quelle gefiltert. Schritt 3 gibt die Regel dafür.
+Die `heart_rate`-Samples im Workout werden nicht nach Quelle gefiltert. Schritt 3 gibt die Regel dafür. Vermerk: Konvention.
 
 ### 3. Trainingsimpuls eines Workouts
 
@@ -58,7 +58,7 @@ Für Frauen benutzt der Coach 0,86 × e^(1,67 × Anteil) als die letzten beiden 
 
 Ein Herzfrequenzwert zählt bis zum nächsten Wert, höchstens 5 Minuten. Der letzte Wert zählt bis zum Ende des Workouts, ebenfalls höchstens 5 Minuten. Vermerk: Konvention.
 
-Vorgeschlagen: Ein Herzfrequenzwert zählt, wenn er ab dem Beginn (eingeschlossen) bis zum Ende (ausgeschlossen) des Workouts liegt. Ein Sample mit `points` liefert einen Wert für jeden Punkt, zum Beginn des Samples plus dem Offset. Ein Sample ohne `points` liefert seinen Mittelwert zu seinem Beginn. Der Coach benutzt die Samples aller Quellen und sortiert die Werte nach der Zeit. Ist der Ruhepuls nicht kleiner als der Maximalpuls, ist der Anteil nicht definiert. Dann gibt es kein Ergebnis, und der Grund-Code ist `heart_rate_range_invalid`.
+Ein Herzfrequenzwert zählt, wenn er ab dem Beginn (eingeschlossen) bis zum Ende (ausgeschlossen) des Workouts liegt. Ein Sample mit `points` liefert einen Wert für jeden Punkt, zum Beginn des Samples plus dem Offset. Ein Sample ohne `points` liefert seinen Mittelwert zu seinem Beginn. Der Coach benutzt die Samples aller Quellen und sortiert die Werte nach der Zeit. Ist der Ruhepuls nicht kleiner als der Maximalpuls, ist der Anteil nicht definiert. Dann gibt es kein Ergebnis, und der Grund-Code ist `heart_rate_range_invalid`. Vermerk: Konvention.
 
 ### 4. Strain des Tages
 
@@ -74,9 +74,9 @@ Workouts, die sich überlappen: Zwei Apps können dasselbe Workout aufzeichnen. 
 2. Haben beide solche Werte, zählt das längere Workout.
 3. Zwei Workouts derselben Quelle zählen beide, auch wenn sie sich überlappen.
 
-Der Tag des Workouts, das zählt, ist weiterhin der Tag seines Beginns. Das Ergebnis sagt, wie viele Workouts, die an dem Tag beginnen, als Duplikat ignoriert wurden (`duplicates_ignored`). Die 28 Tage aus Schritt 5 benutzen dieselbe Regel. Vermerk: Konvention. Die Herzfrequenz kommt aus allen Quellen (siehe Schritt 3, vorgeschlagen), deshalb haben zwei Workouts, die sich überlappen, meistens beide Herzfrequenzwerte. Dann zählt das längere Workout.
+Der Tag des Workouts, das zählt, ist weiterhin der Tag seines Beginns. Das Ergebnis sagt, wie viele Workouts, die an dem Tag beginnen, als Duplikat ignoriert wurden (`duplicates_ignored`). Die 28 Tage aus Schritt 5 benutzen dieselbe Regel. Vermerk: Konvention. Die Herzfrequenz kommt aus allen Quellen (siehe Schritt 3), deshalb haben zwei Workouts, die sich überlappen, meistens beide Herzfrequenzwerte. Dann zählt das längere Workout.
 
-Diese Einzelheiten sind vorgeschlagen und nicht entschieden:
+Außerdem folgt der Coach diesen Regeln. Vermerk: Konvention.
 
 - Zwei Workouts überlappen sich, wenn sie Zeit teilen. Workouts, die sich nur berühren, überlappen sich nicht.
 - Sind beide Workouts gleich, entscheidet der frühere Beginn, danach die Reihenfolge von `bundle_id` und `product_type`.
@@ -88,7 +88,7 @@ Der Coach vergleicht den Strain des Tages mit den Tagen der letzten 28 Tage. Er 
 
 Die letzten 28 Tage sind der Tag und die 27 Tage davor. Vermerk: Konvention.
 
-Vorgeschlagen: Die letzten 7 Tage sind der Tag und die 6 Tage davor. Die mittlere Woche ist die Summe der 28 Tage geteilt durch 4. Ein Tag ohne Workout zählt als 0. Ein Tag ohne Ergebnis ist nicht in den Zahlen, und das Ergebnis sagt, wie viele Tage fehlen. Der Coach gibt diese Werte und kein Etikett. Jeder der 28 Tage benutzt seine eigene Baseline für den Ruhepuls.
+Die letzten 7 Tage sind der Tag und die 6 Tage davor. Die mittlere Woche ist die Summe der 28 Tage geteilt durch 4. Ein Tag ohne Workout zählt als 0. Ein Tag ohne Ergebnis ist nicht in den Zahlen, und das Ergebnis sagt, wie viele Tage fehlen. Der Coach gibt diese Werte und kein Etikett. Jeder der 28 Tage benutzt seine eigene Baseline für den Ruhepuls. Vermerk: Konvention.
 
 Der Coach benutzt das Verhältnis der beiden Werte nicht, um eine Verletzung vorherzusagen. Eine kritische Arbeit fand keinen Beleg, der diese Verwendung stützt (Impellizzeri 2020).
 
@@ -109,22 +109,23 @@ Vermerk: Konvention. Die Zahl ist absolut: Derselbe Strain gibt für jeden Tag u
 
 ## Fehlende Daten
 
-| Bedingung | Ergebnis | Grund-Code (vorgeschlagen) |
+| Bedingung | Ergebnis | Grund-Code |
 |---|---|---|
 | Workout ohne `heart_rate`-Samples | Das Workout hat keinen TRIMP, der Tag ist unvollständig | `workout_without_heart_rate` |
 | Kein Maximalpuls und kein Geburtsjahr im Profil | Kein Ergebnis | `no_max_heart_rate` |
 | Keine Baseline und kein Ruhepuls im Profil | Kein Ergebnis | `no_resting_heart_rate` |
 | Tag ohne Workout | Strain ist 0 | keiner |
 | Kein Geschlecht im Profil | Kein Ergebnis | `no_sex` |
-| Vorgeschlagen: Ruhepuls nicht kleiner als Maximalpuls | Kein Ergebnis | `heart_rate_range_invalid` |
+| Ruhepuls nicht kleiner als Maximalpuls | Kein Ergebnis. Vermerk: Konvention. | `heart_rate_range_invalid` |
 
-Vorgeschlagen: Treffen mehrere Gründe zu, nennt das Ergebnis alle.
+Treffen mehrere Gründe zu, nennt das Ergebnis alle. Eine Ausnahme: `workout_without_heart_rate` steht nur im Ergebnis, wenn der Coach alle Werte für die Berechnung hat, also kein anderer Grund-Code dieser Tabelle zutrifft. Zum Beispiel hat ein Tag ohne `sex` und mit einem Workout ohne Herzfrequenz nur `no_sex`. Vermerk: Konvention.
 
 Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein Ruhepuls da ist: aus einer Baseline oder aus dem Profil.
 
 ## Grenzen
 
-- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020). Das Ergebnis für ein Kraft-Workout hat einen Hinweis. Vorgeschlagen: Die Aktivitäten `traditional_strength_training` und `functional_strength_training` haben den Hinweis. Der Code des Hinweises ist `strength_workout_heart_rate`.
+- Eine Uhr am Handgelenk misst die Herzfrequenz beim Krafttraining weniger genau. In einer Metaanalyse war der Unterschied zwischen den Uhren und der Referenz beim Krafttraining 7,3 Schläge pro Minute, beim Radfahren 4,6 und auf dem Laufband 0,5. Der Unterschied auf dem Laufband war statistisch nicht signifikant (Zhang 2020).
+- Zeichnen zwei Geräte die Herzfrequenz gleichzeitig auf, gehen die Werte beider Geräte in eine Folge ein (Schritt 3).
 - Die Regel für Workouts, die sich überlappen, ignoriert auch ein Workout einer anderen Quelle, das sich nur zufällig überlappt, zum Beispiel einen Spaziergang, den eine zweite App während einer Radfahrt aufzeichnet. Der Coach vergleicht die Aktivitäten nicht.
 - Haben zwei Workouts, die sich überlappen, beide Herzfrequenzwerte, zählt das längere Workout. Das gilt auch, wenn seine Herzfrequenzwerte nur einen kleinen Teil davon abdecken. Dann ist der Strain zu niedrig.
 - Eine Quelle, die alle 2 Minuten ein Herzfrequenz-Sample schreibt, liefert einen weniger genauen TRIMP als eine Quelle, die alle 5 Sekunden ein Sample schreibt.

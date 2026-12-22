@@ -8,3 +8,4 @@ sex = "female"                # "male" or "female"; strain needs it to choose th
 max_heart_rate = 190          # count/min; a measured value is better than the estimate
 resting_heart_rate = 60       # count/min; used when there is no baseline of sleeping heart rate
 sleep_target_hours = 7.5      # hours of sleep that the sleep score treats as 100 %
+language = "en"               # "en" or "de"; the language of the reason texts

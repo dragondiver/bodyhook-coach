@@ -35,12 +35,7 @@ WEEK_DAYS = 7
 # Step 6. Convention.
 CURVE_DIVISOR = 100.0
 
-# Limits: a watch on the wrist is less accurate during resistance exercise (Zhang 2020). These
-# activity names of docs/format.md get a hint. The list is proposed.
-STRENGTH_ACTIVITIES = frozenset({"traditional_strength_training", "functional_strength_training"})
-STRENGTH_HINT = "strength_workout_heart_rate"  # proposed code of the hint
-
-# Reason codes. The first three are in docs/scores/strain.md. The last two are proposed there.
+# Reason codes of docs/scores/strain.md
 WORKOUT_WITHOUT_HEART_RATE = "workout_without_heart_rate"
 NO_MAX_HEART_RATE = "no_max_heart_rate"
 NO_RESTING_HEART_RATE = "no_resting_heart_rate"
@@ -92,7 +87,6 @@ class WorkoutLoad:
     activity: str
     trimp: float | None  # None: no heart rate in the workout, or no result for the day
     heart_rate_values: int  # values of the heart rate inside the workout
-    strength_hint: bool
 
 
 @dataclass(frozen=True)
@@ -120,7 +114,6 @@ class StrainResult:
     max_heart_rate_estimated: bool
     resting_heart_rate: float | None
     resting_source: str | None  # `baseline` or `profile`
-    hints: tuple[str, ...]
     context: LoadContext | None
     skipped_samples: int = 0  # rows that the reader could not use
     duplicates_ignored: int = 0  # workouts that start on the day and lost against an overlapping workout
@@ -197,7 +190,7 @@ def trimp(
     """The TRIMP of one workout. `values` come from `heart_rate_values`.
 
     The time of a value is the time to the next value, at most 5 minutes. The last value runs to
-    the end of the workout (convention, docs/scores/strain.md, step 3). The fraction of the heart rate
+    the end of the workout, also at most 5 minutes (convention, docs/scores/strain.md, step 3). The fraction of the heart rate
     reserve has a minimum of 0 and a maximum of 1.
     """
     factor, exponent = coefficients
@@ -320,7 +313,6 @@ def _day(
                 w.workout.activity,
                 trimp_value,
                 len(values),
-                w.workout.activity in STRENGTH_ACTIVITIES,
             )
         )
     if ready and any(load.heart_rate_values == 0 for load in loads):
@@ -377,7 +369,6 @@ def strain(
     duplicates = sum(
         1 for w in dropped if workout_day(w.workout.start, w.workout.time_zone, default_time_zone) == day
     )
-    hints = (STRENGTH_HINT,) if any(load.strength_hint for load in today.workouts) else ()
     return StrainResult(
         day=day,
         formula_version=STRAIN_FORMULA_VERSION,
@@ -389,7 +380,6 @@ def strain(
         max_heart_rate_estimated=today.maximum.estimated if today.maximum else False,
         resting_heart_rate=today.resting[0] if today.resting else None,
         resting_source=today.resting[1] if today.resting else None,
-        hints=hints,
         context=_context(day, {d: v.strain for d, v in days.items()}),
         duplicates_ignored=duplicates,
     )
