@@ -350,7 +350,7 @@ def test_only_the_hrv_is_available():
     nights = {d: night(d, ln_rmssd=v) for d, v in values(DAY, 4.6, 0.3, 4.65).items()}
     result = recovery(DAY, nights)
     assert result.number == pytest.approx(62.5)  # z 0.25
-    assert result.reason == "no_heart_rate"  # proposed code
+    assert result.reason == "no_sleeping_heart_rate"
 
 
 def test_no_baseline_gives_the_measurements_and_the_nights_but_no_number():
@@ -471,7 +471,7 @@ def test_the_result_reason_names_a_missing_measurement_only_if_it_does_not_exist
     assert recovery(DAY, nights).reason == "no_heartbeat_series"
     # No heart rate in 35 days.
     nights = {d: night(d, ln_rmssd=v) for d, v in values(DAY, 4.6, 0.3, 4.65).items()}
-    assert recovery(DAY, nights).reason == "no_heart_rate"
+    assert recovery(DAY, nights).reason == "no_sleeping_heart_rate"
 
 
 def test_both_out_reasons():
@@ -506,7 +506,7 @@ def test_the_night_of_the_day_gives_counts_and_rmssd_in_ms():
 
 def test_a_measurement_with_nights_exists_even_if_it_is_out():
     # The heart rate is out in the first three cases and exists in each of them. The result has no
-    # reason of its own. Only with no night at all in 35 days does it say `no_heart_rate`.
+    # reason of its own. Only with no night at all in 35 days does it say `no_sleeping_heart_rate`.
     hrv_v = values(DAY, 4.6, 0.3, 4.65)
     cases = [
         ("only week nights", {"week_nights": 7, "base_nights": 0}, "no_baseline"),
@@ -521,7 +521,7 @@ def test_a_measurement_with_nights_exists_even_if_it_is_out():
         assert result.number is not None, label  # the HRV alone gives the number
     # Zero nights.
     result = recovery(DAY, {d: night(d, ln_rmssd=v) for d, v in hrv_v.items()})
-    assert result.reason == "no_heart_rate"
+    assert result.reason == "no_sleeping_heart_rate"
     assert _has_no_value(result.heart_rate)
     assert result.heart_rate.nights_7 == result.heart_rate.baseline_nights == 0
 
@@ -633,7 +633,7 @@ def test_the_main_source_without_heart_rate_gives_no_value_and_does_not_fall_bac
     result = recovery(DAY, nights)
     assert result.heart_rate.night_count == 0
     assert result.heart_rate.night_value is None
-    assert result.reason == "no_heart_rate"  # the HRV gives the number, the heart rate has no night
+    assert result.reason == "no_sleeping_heart_rate"  # the HRV gives the number, the heart rate has no night
     assert result.number == pytest.approx(62.5)  # HRV z = (4.65 - 4.6) / 0.2 = 0.25: 50 + 50 * 0.25
 
 

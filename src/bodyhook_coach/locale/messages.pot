@@ -119,6 +119,239 @@ msgstr ""
 msgid "The receiver has an internal error."
 msgstr ""
 
+#. Translators: Error text about the profile file, the local file with the
+#. values of the user. It
+#. appears when the coach reads the file. %(keys)s is the list of the unknown
+#. names in the file.
+#. %(valid)s is the list of the names that the file can have. Do not translate
+#. the names.
+#, python-format
+msgid "unknown key in the profile: %(keys)s. Valid keys: %(valid)s"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when the coach
+#. reads a file without
+#. the field time_zone. Keep time_zone and the example.
+msgid "time_zone is required, for example time_zone = \"Europe/Berlin\""
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when the value of
+#. time_zone is not the
+#. name of a time zone of the IANA database. Keep time_zone and Europe/Berlin.
+msgid "time_zone is not an IANA time zone name, for example Europe/Berlin"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a text but has
+#. a different type. %(key)s is the name of the field. Do not translate it.
+#, python-format
+msgid "%(key)s must be a text"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a whole number
+#. but has a different type. %(key)s is the name of the field. Do not translate
+#. it.
+#, python-format
+msgid "%(key)s must be a whole number"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a number but has
+#. a different type. %(key)s is the name of the field. Do not translate it.
+#, python-format
+msgid "%(key)s must be a number"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a number is
+#. too low or too high.
+#. %(key)s is the name of the field, do not translate it. %(low)s and %(high)s
+#. are the lowest and
+#. the highest valid number.
+#, python-format
+msgid "%(key)s must be from %(low)s to %(high)s"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when the resting
+#. heart rate is not
+#. lower than the maximum heart rate. Keep resting_heart_rate and
+#. max_heart_rate.
+msgid "resting_heart_rate must be lower than max_heart_rate"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a field has
+#. a value that is not
+#. one of the valid words. %(key)s is the name of the field. %(valid)s is the
+#. list of the valid
+#. words. Do not translate the name or the words.
+#, python-format
+msgid "%(key)s must be one of: %(valid)s"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when there is no
+#. file. %(path)s is the
+#. path of the file. Keep the name profile.example.toml.
+#, python-format
+msgid "no profile file at %(path)s. Copy profile.example.toml and edit it."
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when the file is
+#. not valid TOML (the
+#. format of the file). %(path)s is the path of the file. %(error)s is the
+#. message of the TOML
+#. reader in English.
+#, python-format
+msgid "the profile file %(path)s is not valid TOML: %(error)s"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when the coach
+#. cannot open or read the
+#. file. %(path)s is the path of the file. %(error)s is the message of the
+#. operating system.
+#, python-format
+msgid "cannot read the profile file %(path)s: %(error)s"
+msgstr ""
+
+#. Translators: Text for the reason code no_sleep in a score result of the
+#. coach. There is no main
+#. sleep for the day, so there is no sleep score and no recovery for that day.
+msgid "There is no main sleep for this day."
+msgstr ""
+
+#. Translators: Text for the reason code no_stages in a sleep score result of
+#. the coach. The device
+#. or app that recorded the sleep does not give the sleep stages (for example
+#. deep sleep).
+msgid "The source of the sleep data gives no sleep stages."
+msgstr ""
+
+#. Translators: Text for the reason code no_awake_samples in a sleep score
+#. result of the coach. The
+#. device or app that recorded the sleep cannot record the time awake, so there
+#. is no number.
+msgid ""
+"The source of the sleep data cannot record the time awake, so there is no"
+" efficiency and no number."
+msgstr ""
+
+#. Translators: Text for the reason code no_regularity in a sleep score result
+#. of the coach. Too few
+#. of the last nights have a time at which the sleep began.
+msgid ""
+"The regularity is missing, because too few of the last nights have a time"
+" at which the sleep began."
+msgstr ""
+
+#. Translators: Text for the reason code sleep_truncated in a sleep score
+#. result of the coach. The
+#. main sleep may be cut off at the start, because it may begin before the data
+#. that the coach read.
+msgid ""
+"The main sleep can begin before the data that the coach read, so there is"
+" no number."
+msgstr ""
+
+#. Translators: Text for the reason code no_baseline in a recovery result of
+#. the coach. The baseline
+#. is the user's own earlier nights, and it does not have enough of them yet.
+#. %(available)d is the
+#. number of nights with a value in the baseline. %(required)d is the number of
+#. nights necessary.
+#, python-format
+msgid ""
+"The baseline does not have enough nights yet. Nights available: "
+"%(available)d. Nights necessary: %(required)d."
+msgstr ""
+
+#. Translators: Text for the reason code too_few_nights in a recovery result of
+#. the coach. Too few of
+#. the last 7 nights have a value. %(available)d is the number of those nights
+#. with a value.
+#. %(required)d is the number of nights necessary.
+#, python-format
+msgid ""
+"Too few of the last 7 nights have a value. Nights available: "
+"%(available)d. Nights necessary: %(required)d."
+msgstr ""
+
+#. Translators: Text for the reason code no_heartbeat_series in a recovery
+#. result of the coach. A
+#. heartbeat series is a short recording of the time of each heartbeat. Without
+#. it there is no heart
+#. rate variability, and the recovery number uses the sleeping heart rate only.
+msgid ""
+"No night has a heartbeat series, so the number uses the sleeping heart "
+"rate only."
+msgstr ""
+
+#. Translators: Text for the reason code no_sleeping_heart_rate in a recovery
+#. result of the coach. No
+#. night has a mean heart rate during sleep, so the recovery number uses the
+#. heart rate variability
+#. only.
+msgid ""
+"No night has a sleeping heart rate, so the number uses the heart rate "
+"variability only."
+msgstr ""
+
+#. Translators: Text for the reason code no_baseline_variation in a recovery
+#. result of the coach. All
+#. nights of the baseline (the user's own earlier nights) have the same value,
+#. so the coach cannot
+#. say how far the last nights are from it.
+msgid ""
+"All nights in the baseline have the same value, so the coach cannot "
+"calculate a difference from it."
+msgstr ""
+
+#. Translators: Text for the reason code workout_without_heart_rate in a strain
+#. result of the coach.
+#. A workout of the day has no heart rate data, so the strain of the day does
+#. not count it.
+msgid "A workout has no heart rate, so the strain does not count it."
+msgstr ""
+
+#. Translators: Text for the reason code no_max_heart_rate in a strain result
+#. of the coach. The
+#. coach does not know the maximum heart rate. Keep max_heart_rate and
+#. year_of_birth, they are the
+#. names of fields in the profile file.
+msgid ""
+"The maximum heart rate is not known. Set max_heart_rate or year_of_birth "
+"in the profile."
+msgstr ""
+
+#. Translators: Text for the reason code no_resting_heart_rate in a strain
+#. result of the coach. The
+#. coach does not know the resting heart rate. Keep resting_heart_rate, it is
+#. the name of a field in
+#. the profile file.
+msgid ""
+"The resting heart rate is not known, because there is no baseline of the "
+"sleeping heart rate yet. You can set resting_heart_rate in the profile."
+msgstr ""
+
+#. Translators: Text for the reason code no_sex in a strain result of the
+#. coach. The profile file
+#. has no sex, and the formula of the strain needs it. Keep sex, it is the name
+#. of a field in the
+#. profile file.
+msgid "There is no strain without the sex. Set sex in the profile."
+msgstr ""
+
+#. Translators: Text for the reason code heart_rate_range_invalid in a strain
+#. result of the coach.
+#. The resting heart rate is equal to or higher than the maximum heart rate, so
+#. there is no strain.
+#. Keep max_heart_rate, resting_heart_rate and year_of_birth, they are names of
+#. fields in the profile
+#. file.
+msgid ""
+"The resting heart rate is not lower than the maximum heart rate, so there"
+" is no strain. Check max_heart_rate, resting_heart_rate and year_of_birth"
+" in the profile."
+msgstr ""
+
 #. Translators: Error text of the receiver at startup, in the log of the
 #. program. The operator
 #. sees it when BODYHOOK_TOKEN is missing, too short, or has spaces or

@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. Also decided (convention, 21.12.2026): the age, the profile without sex, the time of a heart rate value, the day without a workout, the day without heart rate, the last 28 days, and workouts that overlap. Everything else in this document is proposed and not decided. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. Also decided (convention, 21.12.2026): the age, the profile without sex, the time of a heart rate value, the day without a workout, the day without heart rate, the last 28 days, and workouts that overlap. The other rules in this document are also decided (22.12.2026). The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -33,11 +33,11 @@ The coach uses the mean sleeping heart rate of the baseline (see [recovery](reco
 
 Mark: Convention. The formula of Banister uses the resting heart rate. The papers that print the formula do not say how to measure it during daily life. The coach calculates the sleeping heart rate from the heart rate samples, so the value does not change when the user changes the device. The sleeping heart rate is not the same as the resting heart rate of a person who is awake. The difference is the same on each day, so the comparison of days stays correct.
 
-Proposed: The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples, as in the recovery.
+The baseline is the baseline of the day for which the coach calculates the strain. A night needs 30 sleeping heart rate samples, as in the recovery. Mark: Convention.
 
 The sleeping heart rate of a night comes only from the source of the main sleep of that night, as in the recovery.
 
-Proposed: The `heart_rate` samples inside a workout are not filtered by source. Step 3 gives the rule for them.
+The `heart_rate` samples inside a workout are not filtered by source. Step 3 gives the rule for them. Mark: Convention.
 
 ### 3. Training impulse of one workout
 
@@ -58,7 +58,7 @@ For women, the coach uses 0.86 × e^(1.67 × fraction) as the last two factors. 
 
 A heart rate value counts until the next value, for a maximum of 5 minutes. The last value counts until the end of the workout, also for a maximum of 5 minutes. Mark: Convention.
 
-Proposed: A heart rate value counts if it is from the start (included) to the end (excluded) of the workout. A sample with `points` gives one value for each point, at the start of the sample plus the offset. A sample without `points` gives its average at its start. The coach uses the samples of all sources and sorts the values by time. If the resting heart rate is not lower than the maximum heart rate, the fraction is not defined. Then there is no result and the reason code is `heart_rate_range_invalid`.
+A heart rate value counts if it is from the start (included) to the end (excluded) of the workout. A sample with `points` gives one value for each point, at the start of the sample plus the offset. A sample without `points` gives its average at its start. The coach uses the samples of all sources and sorts the values by time. If the resting heart rate is not lower than the maximum heart rate, the fraction is not defined. Then there is no result and the reason code is `heart_rate_range_invalid`. Mark: Convention.
 
 ### 4. Strain of the day
 
@@ -74,9 +74,9 @@ Workouts that overlap: two apps can record the same workout. Without a rule, the
 2. If both have such values, the longer workout counts.
 3. Two workouts of the same source both count, also if they overlap.
 
-The day of the workout that counts is still the day of its start. The result says how many workouts that start on the day were ignored as duplicates (`duplicates_ignored`). The 28 days of step 5 use the same rule. Mark: Convention. The heart rate comes from all sources (see step 3, proposed), so two overlapping workouts usually both have heart rate values. Then the longer workout counts.
+The day of the workout that counts is still the day of its start. The result says how many workouts that start on the day were ignored as duplicates (`duplicates_ignored`). The 28 days of step 5 use the same rule. Mark: Convention. The heart rate comes from all sources (see step 3), so two overlapping workouts usually both have heart rate values. Then the longer workout counts.
 
-These details are proposed and not decided:
+These details are also decided. Mark: Convention.
 
 - Two workouts overlap if they share time. Workouts that only touch do not overlap.
 - If both workouts are equal, the earlier start decides, then the order of `bundle_id` and `product_type`.
@@ -88,7 +88,7 @@ The coach compares the strain of the day with the days of the last 28 days. It a
 
 The last 28 days are the day and the 27 days before it. Mark: Convention.
 
-Proposed: The last 7 days are the day and the 6 days before it. The mean week is the sum of the 28 days divided by 4. A day without a workout counts as 0. A day without a result is not in the numbers, and the result says how many days are missing. The coach gives these values and no label. Each of the 28 days uses its own baseline for the resting heart rate.
+The last 7 days are the day and the 6 days before it. The mean week is the sum of the 28 days divided by 4. A day without a workout counts as 0. A day without a result is not in the numbers, and the result says how many days are missing. The coach gives these values and no label. Each of the 28 days uses its own baseline for the resting heart rate. Mark: Convention.
 
 The coach does not use the ratio of the two values to predict an injury. A critical paper found no evidence that supports this use (Impellizzeri 2020).
 
@@ -109,22 +109,23 @@ Mark: Convention. The number is absolute: the same strain gives the same number 
 
 ## Missing data
 
-| Condition | Result | Reason code (proposed) |
+| Condition | Result | Reason code |
 |---|---|---|
 | Workout without `heart_rate` samples | The workout has no TRIMP, the day is incomplete | `workout_without_heart_rate` |
 | No maximum heart rate and no year of birth in the profile | No result | `no_max_heart_rate` |
 | No baseline and no resting heart rate in the profile | No result | `no_resting_heart_rate` |
 | Day without a workout | Strain is 0 | none |
 | No sex in the profile | No result | `no_sex` |
-| Proposed: Resting heart rate not lower than the maximum heart rate | No result | `heart_rate_range_invalid` |
+| Resting heart rate not lower than the maximum heart rate | No result | `heart_rate_range_invalid` |
 
-Proposed: If more than one reason applies, the result lists all of them.
+If more than one reason applies, the result lists all of them.
 
 The coach can calculate strain from the first workout with heart rate, if a resting heart rate is available: from a baseline or from the profile.
 
 ## Limits
 
-- A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020). The result for a strength workout has a hint. Proposed: The activities `traditional_strength_training` and `functional_strength_training` have the hint. The code of the hint is `strength_workout_heart_rate`.
+- A watch on the wrist measures the heart rate less accurately during strength training. In a meta-analysis, the difference between the watches and the reference was 7.3 beats per minute during resistance exercise, 4.6 during cycling and 0.5 on a treadmill. The difference on the treadmill was not statistically significant (Zhang 2020).
+- If two devices record the heart rate at the same time, the values of both go into one sequence (step 3).
 - The rule for workouts that overlap also ignores a workout of another source that only overlaps by chance, for example a walk that a second app records during a ride. The coach does not compare the activities.
 - If two overlapping workouts both have heart rate values, the longer workout counts. This also holds if its heart rate values cover only a small part of it. Then the strain is too low.
 - A source that writes one heart rate sample every 2 minutes gives a less accurate TRIMP than a source that writes a sample every 5 seconds.

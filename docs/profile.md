@@ -2,7 +2,7 @@
 
 [Deutsch](profile.de.md)
 
-Status: proposed. The profile is a local file with the values that the samples do not give. The [scores](scores/README.md) use it. The code reads and checks the file. No endpoint of the receiver uses it yet.
+Status: draft. The profile is a local file with the values that the samples do not give. The [scores](scores/README.md) use it. The code reads and checks the file. No endpoint of the receiver uses it yet.
 
 ## File
 
@@ -26,6 +26,7 @@ Only `time_zone` is required. Delete each line that you do not want to set.
 | `max_heart_rate` | whole number | 100 to 250 (count/min) | Strain. A measured value is better than the estimate. |
 | `resting_heart_rate` | whole number | 25 to 120 (count/min), lower than `max_heart_rate` | Strain, if there is no baseline of sleeping heart rate |
 | `sleep_target_hours` | number | 4 to 12 | Duration part of the sleep score. The default is 7. |
+| `language` | text | `en` or `de` | Language of the texts for the reason codes. The default is `en`. |
 
 The valid values are a convention. They find a typing error. They are not a health claim.
 

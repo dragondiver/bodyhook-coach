@@ -33,7 +33,7 @@ NO_SLEEP = "no_sleep"
 NO_STAGES = "no_stages"
 NO_AWAKE_SAMPLES = "no_awake_samples"
 NO_REGULARITY = "no_regularity"
-# Proposed, not in the document: the onset of the sleep is not known, so no part is reliable.
+# The onset of the sleep is not known, so no part is reliable.
 SLEEP_TRUNCATED = "sleep_truncated"
 
 

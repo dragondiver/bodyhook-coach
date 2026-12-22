@@ -2,7 +2,7 @@
 
 [English](profile.md)
 
-Stand: vorgeschlagen. Das Profil ist eine lokale Datei mit den Werten, die die Samples nicht liefern. Die [Scores](scores/README.de.md) benutzen sie. Der Code liest und prüft die Datei. Noch benutzt kein Endpunkt des Receivers sie.
+Stand: Entwurf. Das Profil ist eine lokale Datei mit den Werten, die die Samples nicht liefern. Die [Scores](scores/README.de.md) benutzen sie. Der Code liest und prüft die Datei. Noch benutzt kein Endpunkt des Receivers sie.
 
 ## Datei
 
@@ -26,6 +26,7 @@ Nur `time_zone` ist Pflicht. Lösche jede Zeile, die du nicht setzen willst.
 | `max_heart_rate` | ganze Zahl | 100 bis 250 (count/min) | Strain. Ein gemessener Wert ist besser als die Schätzung. |
 | `resting_heart_rate` | ganze Zahl | 25 bis 120 (count/min), kleiner als `max_heart_rate` | Strain, wenn es keine Baseline des Schlafpulses gibt |
 | `sleep_target_hours` | Zahl | 4 bis 12 | Dauer-Anteil des Schlaf-Scores. Standard ist 7. |
+| `language` | Text | `en` oder `de` | Sprache der Texte zu den Grund-Codes. Standard ist `en`. |
 
 Die gültigen Werte sind eine Konvention. Sie finden einen Tippfehler. Sie sind keine Gesundheitsaussage.
 

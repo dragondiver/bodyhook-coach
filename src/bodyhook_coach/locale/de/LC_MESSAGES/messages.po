@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Bodyhook Coach\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 09:33+0100\n"
+"POT-Creation-Date: 2026-12-22 09:00+0100\n"
 "PO-Revision-Date: 2026-12-20 14:51+0100\n"
 "Last-Translator: Bodyhook Coach contributors\n"
 "Language: de\n"
@@ -69,7 +69,9 @@ msgstr "Das Feld „%(field)s“ muss eine Liste sein."
 msgid ""
 "The fields \"batch_id\", \"run_id\" and \"sender.installation_id\" must "
 "be UUIDs in lowercase letters."
-msgstr "Die Felder \"batch_id\", \"run_id\" und \"sender.installation_id\" müssen UUIDs in Kleinbuchstaben sein."
+msgstr ""
+"Die Felder \"batch_id\", \"run_id\" und \"sender.installation_id\" müssen"
+" UUIDs in Kleinbuchstaben sein."
 
 #. Translators: Error text in the reply of GET /ingest, the status request
 #. (status 400). The app
@@ -79,7 +81,9 @@ msgstr "Die Felder \"batch_id\", \"run_id\" und \"sender.installation_id\" müss
 msgid ""
 "The query needs one \"installation_id\" and can have one \"run_id\". Both"
 " must be UUIDs in lowercase letters."
-msgstr "Die Abfrage braucht genau eine \"installation_id\" und kann eine \"run_id\" haben. Beide müssen UUIDs in Kleinbuchstaben sein."
+msgstr ""
+"Die Abfrage braucht genau eine \"installation_id\" und kann eine "
+"\"run_id\" haben. Beide müssen UUIDs in Kleinbuchstaben sein."
 
 #. Translators: Error text in the reply of POST /ingest (status 503). The app
 #. shows it when the
@@ -89,7 +93,9 @@ msgstr "Die Abfrage braucht genau eine \"installation_id\" und kann eine \"run_i
 msgid ""
 "The receiver has too many batches that wait for processing. Try again "
 "later."
-msgstr "Der Empfänger hat zu viele Batches, die auf die Verarbeitung warten. Versuche es später noch einmal."
+msgstr ""
+"Der Empfänger hat zu viele Batches, die auf die Verarbeitung warten. "
+"Versuche es später noch einmal."
 
 #. Translators: Error text in the reply of POST /ingest (status 413). The app
 #. shows it when the
@@ -142,6 +148,264 @@ msgstr "Diese URL nimmt diese HTTP-Methode nicht an."
 #. programming error. The details are only in the log of the receiver.
 msgid "The receiver has an internal error."
 msgstr "Der Empfänger hat einen internen Fehler."
+
+#. Translators: Error text about the profile file, the local file with the
+#. values of the user. It
+#. appears when the coach reads the file. %(keys)s is the list of the unknown
+#. names in the file.
+#. %(valid)s is the list of the names that the file can have. Do not translate
+#. the names.
+#, python-format
+msgid "unknown key in the profile: %(keys)s. Valid keys: %(valid)s"
+msgstr "Unbekannter Schlüssel im Profil: %(keys)s. Gültige Schlüssel: %(valid)s"
+
+#. Translators: Error text about the profile file. It appears when the coach
+#. reads a file without
+#. the field time_zone. Keep time_zone and the example.
+msgid "time_zone is required, for example time_zone = \"Europe/Berlin\""
+msgstr "time_zone ist Pflicht, zum Beispiel time_zone = \"Europe/Berlin\""
+
+#. Translators: Error text about the profile file. It appears when the value of
+#. time_zone is not the
+#. name of a time zone of the IANA database. Keep time_zone and Europe/Berlin.
+msgid "time_zone is not an IANA time zone name, for example Europe/Berlin"
+msgstr "time_zone ist kein Name einer IANA-Zeitzone, zum Beispiel Europe/Berlin"
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a text but has
+#. a different type. %(key)s is the name of the field. Do not translate it.
+#, python-format
+msgid "%(key)s must be a text"
+msgstr "%(key)s muss ein Text sein"
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a whole number
+#. but has a different type. %(key)s is the name of the field. Do not translate
+#. it.
+#, python-format
+msgid "%(key)s must be a whole number"
+msgstr "%(key)s muss eine ganze Zahl sein"
+
+#. Translators: Error text about the profile file. It appears when a value must
+#. be a number but has
+#. a different type. %(key)s is the name of the field. Do not translate it.
+#, python-format
+msgid "%(key)s must be a number"
+msgstr "%(key)s muss eine Zahl sein"
+
+#. Translators: Error text about the profile file. It appears when a number is
+#. too low or too high.
+#. %(key)s is the name of the field, do not translate it. %(low)s and %(high)s
+#. are the lowest and
+#. the highest valid number.
+#, python-format
+msgid "%(key)s must be from %(low)s to %(high)s"
+msgstr "%(key)s muss zwischen %(low)s und %(high)s liegen"
+
+#. Translators: Error text about the profile file. It appears when the resting
+#. heart rate is not
+#. lower than the maximum heart rate. Keep resting_heart_rate and
+#. max_heart_rate.
+msgid "resting_heart_rate must be lower than max_heart_rate"
+msgstr "resting_heart_rate muss kleiner als max_heart_rate sein"
+
+#. Translators: Error text about the profile file. It appears when a field has
+#. a value that is not
+#. one of the valid words. %(key)s is the name of the field. %(valid)s is the
+#. list of the valid
+#. words. Do not translate the name or the words.
+#, python-format
+msgid "%(key)s must be one of: %(valid)s"
+msgstr "%(key)s muss einer dieser Werte sein: %(valid)s"
+
+#. Translators: Error text about the profile file. It appears when there is no
+#. file. %(path)s is the
+#. path of the file. Keep the name profile.example.toml.
+#, python-format
+msgid "no profile file at %(path)s. Copy profile.example.toml and edit it."
+msgstr ""
+"Keine Profildatei unter %(path)s. Kopiere profile.example.toml und passe "
+"sie an."
+
+#. Translators: Error text about the profile file. It appears when the file is
+#. not valid TOML (the
+#. format of the file). %(path)s is the path of the file. %(error)s is the
+#. message of the TOML
+#. reader in English.
+#, python-format
+msgid "the profile file %(path)s is not valid TOML: %(error)s"
+msgstr "Die Profildatei %(path)s ist kein gültiges TOML: %(error)s"
+
+#. Translators: Error text about the profile file. It appears when the coach
+#. cannot open or read the
+#. file. %(path)s is the path of the file. %(error)s is the message of the
+#. operating system.
+#, python-format
+msgid "cannot read the profile file %(path)s: %(error)s"
+msgstr "Die Profildatei %(path)s kann nicht gelesen werden: %(error)s"
+
+#. Translators: Text for the reason code no_sleep in a score result of the
+#. coach. There is no main
+#. sleep for the day, so there is no sleep score and no recovery for that day.
+msgid "There is no main sleep for this day."
+msgstr "Für diesen Tag gibt es keinen Hauptschlaf."
+
+#. Translators: Text for the reason code no_stages in a sleep score result of
+#. the coach. The device
+#. or app that recorded the sleep does not give the sleep stages (for example
+#. deep sleep).
+msgid "The source of the sleep data gives no sleep stages."
+msgstr "Die Quelle der Schlafdaten liefert keine Schlafphasen."
+
+#. Translators: Text for the reason code no_awake_samples in a sleep score
+#. result of the coach. The
+#. device or app that recorded the sleep cannot record the time awake, so there
+#. is no number.
+msgid ""
+"The source of the sleep data cannot record the time awake, so there is no"
+" efficiency and no number."
+msgstr ""
+"Die Quelle der Schlafdaten kann die Wachzeit nicht erfassen, deshalb gibt"
+" es keine Effizienz und keine Zahl."
+
+#. Translators: Text for the reason code no_regularity in a sleep score result
+#. of the coach. Too few
+#. of the last nights have a time at which the sleep began.
+msgid ""
+"The regularity is missing, because too few of the last nights have a time"
+" at which the sleep began."
+msgstr ""
+"Die Regelmäßigkeit fehlt, weil zu wenige der letzten Nächte eine "
+"Einschlafzeit haben."
+
+#. Translators: Text for the reason code sleep_truncated in a sleep score
+#. result of the coach. The
+#. main sleep may be cut off at the start, because it may begin before the data
+#. that the coach read.
+msgid ""
+"The main sleep can begin before the data that the coach read, so there is"
+" no number."
+msgstr ""
+"Der Hauptschlaf kann vor den Daten beginnen, die der Coach gelesen hat, "
+"deshalb gibt es keine Zahl."
+
+#. Translators: Text for the reason code no_baseline in a recovery result of
+#. the coach. The baseline
+#. is the user's own earlier nights, and it does not have enough of them yet.
+#. %(available)d is the
+#. number of nights with a value in the baseline. %(required)d is the number of
+#. nights necessary.
+#, python-format
+msgid ""
+"The baseline does not have enough nights yet. Nights available: "
+"%(available)d. Nights necessary: %(required)d."
+msgstr ""
+"Die Baseline hat noch nicht genug Nächte. Vorhandene Nächte: "
+"%(available)d. Nötige Nächte: %(required)d."
+
+#. Translators: Text for the reason code too_few_nights in a recovery result of
+#. the coach. Too few of
+#. the last 7 nights have a value. %(available)d is the number of those nights
+#. with a value.
+#. %(required)d is the number of nights necessary.
+#, python-format
+msgid ""
+"Too few of the last 7 nights have a value. Nights available: "
+"%(available)d. Nights necessary: %(required)d."
+msgstr ""
+"Zu wenige der letzten 7 Nächte haben einen Wert. Vorhandene Nächte: "
+"%(available)d. Nötige Nächte: %(required)d."
+
+#. Translators: Text for the reason code no_heartbeat_series in a recovery
+#. result of the coach. A
+#. heartbeat series is a short recording of the time of each heartbeat. Without
+#. it there is no heart
+#. rate variability, and the recovery number uses the sleeping heart rate only.
+msgid ""
+"No night has a heartbeat series, so the number uses the sleeping heart "
+"rate only."
+msgstr ""
+"Keine Nacht hat eine Herzschlagserie, deshalb beruht die Zahl nur auf dem"
+" Schlafpuls."
+
+#. Translators: Text for the reason code no_sleeping_heart_rate in a recovery
+#. result of the coach. No
+#. night has a mean heart rate during sleep, so the recovery number uses the
+#. heart rate variability
+#. only.
+msgid ""
+"No night has a sleeping heart rate, so the number uses the heart rate "
+"variability only."
+msgstr ""
+"Keine Nacht hat einen Schlafpuls, deshalb beruht die Zahl nur auf der "
+"Herzfrequenzvariabilität."
+
+#. Translators: Text for the reason code no_baseline_variation in a recovery
+#. result of the coach. All
+#. nights of the baseline (the user's own earlier nights) have the same value,
+#. so the coach cannot
+#. say how far the last nights are from it.
+msgid ""
+"All nights in the baseline have the same value, so the coach cannot "
+"calculate a difference from it."
+msgstr ""
+"Alle Nächte der Baseline haben denselben Wert, deshalb kann der Coach "
+"keine Abweichung davon berechnen."
+
+#. Translators: Text for the reason code workout_without_heart_rate in a strain
+#. result of the coach.
+#. A workout of the day has no heart rate data, so the strain of the day does
+#. not count it.
+msgid "A workout has no heart rate, so the strain does not count it."
+msgstr "Ein Workout hat keine Herzfrequenz, deshalb zählt der Strain es nicht mit."
+
+#. Translators: Text for the reason code no_max_heart_rate in a strain result
+#. of the coach. The
+#. coach does not know the maximum heart rate. Keep max_heart_rate and
+#. year_of_birth, they are the
+#. names of fields in the profile file.
+msgid ""
+"The maximum heart rate is not known. Set max_heart_rate or year_of_birth "
+"in the profile."
+msgstr ""
+"Der Maximalpuls ist nicht bekannt. Trage max_heart_rate oder "
+"year_of_birth im Profil ein."
+
+#. Translators: Text for the reason code no_resting_heart_rate in a strain
+#. result of the coach. The
+#. coach does not know the resting heart rate. Keep resting_heart_rate, it is
+#. the name of a field in
+#. the profile file.
+msgid ""
+"The resting heart rate is not known, because there is no baseline of the "
+"sleeping heart rate yet. You can set resting_heart_rate in the profile."
+msgstr ""
+"Der Ruhepuls ist nicht bekannt, weil es noch keine Baseline des "
+"Schlafpulses gibt. Du kannst resting_heart_rate im Profil eintragen."
+
+#. Translators: Text for the reason code no_sex in a strain result of the
+#. coach. The profile file
+#. has no sex, and the formula of the strain needs it. Keep sex, it is the name
+#. of a field in the
+#. profile file.
+msgid "There is no strain without the sex. Set sex in the profile."
+msgstr "Ohne das Geschlecht gibt es keinen Strain. Trage sex im Profil ein."
+
+#. Translators: Text for the reason code heart_rate_range_invalid in a strain
+#. result of the coach.
+#. The resting heart rate is equal to or higher than the maximum heart rate, so
+#. there is no strain.
+#. Keep max_heart_rate, resting_heart_rate and year_of_birth, they are names of
+#. fields in the profile
+#. file.
+msgid ""
+"The resting heart rate is not lower than the maximum heart rate, so there"
+" is no strain. Check max_heart_rate, resting_heart_rate and year_of_birth"
+" in the profile."
+msgstr ""
+"Der Ruhepuls ist nicht niedriger als der Maximalpuls, deshalb gibt es "
+"keinen Strain. Prüfe max_heart_rate, resting_heart_rate und year_of_birth"
+" im Profil."
 
 #. Translators: Error text of the receiver at startup, in the log of the
 #. program. The operator

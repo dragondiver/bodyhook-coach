@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Jedes Dokument sagt am Anfang, welche Schritte entschieden und welche vorgeschlagen sind.
+Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Die Regeln in diesen Dokumenten sind entschieden.
 
 Der Coach berechnet für jeden Tag drei Scores:
 
@@ -39,7 +39,7 @@ Ein neuer Schritt braucht eine Quelle, bevor er in den Code kommt. Gibt es keine
 
 ## Regeln für alle Scores
 
-Jede Regel sagt, ob sie entschieden oder vorgeschlagen ist.
+Alle diese Regeln sind entschieden.
 
 ### Tag
 
@@ -57,7 +57,7 @@ Diese Regel ist entschieden.
 
 Die Länge eines Blocks ist die Zeit von seinem ersten bis zu seinem letzten Sample. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0. Diese Einzelheiten sind entschieden.
 
-Diese Einzelheiten sind vorgeschlagen und nicht entschieden:
+Auch diese Einzelheiten sind entschieden:
 
 - Zwei Blöcke überlappen sich, wenn sie Zeit teilen. Blöcke, die sich nur berühren (einer endet, wo der andere beginnt), überlappen sich nicht.
 - Ein ignorierter Block wird als Ganzes ignoriert. Der Coach schneidet ihn nicht zu.
@@ -74,7 +74,7 @@ Diese Regel ist entschieden. Die Baseline sind die 28 Nächte vor den letzten 7 
 
 ### Profil
 
-Diese Regel ist vorgeschlagen. Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer.
+Diese Regel ist entschieden. Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer. Es enthält auch die Sprache der Texte zu den Grund-Codes.
 
 Vermerk: Konvention.
 

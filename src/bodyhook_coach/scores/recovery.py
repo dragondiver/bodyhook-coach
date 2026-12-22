@@ -32,13 +32,13 @@ Z_SCALE = 50.0
 # Step 8.
 HINT_SD = 2.0
 
-# Reason codes. The first four are in docs/scores/recovery.md. The last two are proposed there.
+# Reason codes of docs/scores/recovery.md
 NO_BASELINE = "no_baseline"
 TOO_FEW_NIGHTS = "too_few_nights"
 NO_HEARTBEAT_SERIES = "no_heartbeat_series"
 NO_SLEEP = "no_sleep"
-NO_HEART_RATE = "no_heart_rate"  # proposed: the mirror of `no_heartbeat_series`
-NO_BASELINE_VARIATION = "no_baseline_variation"  # proposed: the standard deviation of the baseline is 0
+NO_SLEEPING_HEART_RATE = "no_sleeping_heart_rate"  # the mirror of `no_heartbeat_series`
+NO_BASELINE_VARIATION = "no_baseline_variation"  # the standard deviation of the baseline is 0
 
 BELOW, IN_RANGE, ABOVE = "below", "in", "above"
 
@@ -340,7 +340,7 @@ def recovery(day: date, nights: Mapping[date, NightData | None]) -> RecoveryResu
     if hrv.z is None and _has_no_value(hrv):
         reason = NO_HEARTBEAT_SERIES
     elif heart_rate.z is None and _has_no_value(heart_rate):
-        reason = NO_HEART_RATE
+        reason = NO_SLEEPING_HEART_RATE
     return RecoveryResult(
         day, RECOVERY_FORMULA_VERSION, number_from(z_values), reason, hrv, heart_rate, hints
     )

@@ -2,7 +2,7 @@
 
 [Deutsch](sleep.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The rule for the main sleep (the source is selected for each block) is decided. The reason codes and the hint `sleep_truncated` are proposed. The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. Decided: the score has a number from 0 to 100, and steps 1 to 5 give its calculation. The rule for the main sleep (the source is selected for each block) is decided. The reason codes, with `sleep_truncated`, are decided (22.12.2026). The [overview](README.md) explains the marks "Source" and "Convention".
 
 Sleep rates the main sleep of a night against published thresholds for adults. It uses three parts: duration, efficiency and regularity. The sleep stages are in the result as measurements, but they do not change the number.
 
@@ -85,14 +85,14 @@ Published thresholds are available. For adults, 21 to 30 % REM sleep and 16 to 2
 
 ## Missing data
 
-| Condition | Result | Reason code (proposed) |
+| Condition | Result | Reason code |
 |---|---|---|
 | No sleep samples on the day | No result | `no_sleep` |
 | Source without stages (`asleep_unspecified` only) | Stages are missing, the number stays | `no_stages` |
 | Source with stages (core, deep or REM) and without `awake` samples | Time awake 0, efficiency 100 %, the number stays | none |
 | Source with `asleep_unspecified` only and without `awake` samples | Duration, regularity and the other measurements, no efficiency, no number | `no_awake_samples` |
 | Less than 5 nights in the last 7 nights | Number without regularity | `no_regularity` |
-| Proposed: the main sleep can start before the loaded samples (`truncated`) | The parts, no number | `sleep_truncated` |
+| The main sleep can start before the loaded samples (`truncated`) | The parts, no number | `sleep_truncated` |
 
 The coach can calculate the number from the first night.
 

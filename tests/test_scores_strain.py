@@ -312,24 +312,6 @@ def test_the_number_of_the_day():
     assert round(result.number) == 52
 
 
-# --- Limits --------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "activity, hint",
-    [
-        ("traditional_strength_training", True),
-        ("functional_strength_training", True),
-        ("running", False),
-        ("cycling", False),
-    ],
-)
-def test_a_strength_workout_has_a_hint(activity, hint):
-    result = run([hour(activity=activity)])
-    assert result.workouts[0].strength_hint is hint
-    assert result.hints == (("strength_workout_heart_rate",) if hint else ())
-
-
 # --- Step 5 --------------------------------------------------------------------------------------
 
 

@@ -16,6 +16,7 @@ FULL = {
     "max_heart_rate": 190,
     "resting_heart_rate": 60,
     "sleep_target_hours": 7.5,
+    "language": "de",
 }
 
 
@@ -24,7 +25,7 @@ def parse(**changes):
 
 
 def test_a_full_profile():
-    assert parse() == Profile("Europe/Berlin", 1990, "female", 190, 60, 7.5)
+    assert parse() == Profile("Europe/Berlin", 1990, "female", 190, 60, 7.5, "de")
 
 
 def test_only_the_time_zone_is_required():
@@ -145,3 +146,30 @@ def test_git_ignores_the_real_file_and_not_the_example():
     patterns = (ROOT / ".gitignore").read_text().split()
     assert any(fnmatch(name, pattern) for pattern in patterns for name in ["profile.local.toml"])
     assert not any(fnmatch("profile.example.toml", pattern) for pattern in patterns)
+
+
+def test_the_language_is_english_without_the_key():
+    assert parse_profile({"time_zone": "UTC"}, TODAY).language == "en"
+    assert parse(language="en").language == "en"
+
+
+@pytest.mark.parametrize("value", ["fr", "", "DE", 1, ["de"]])
+def test_an_unknown_language_is_an_error(value):
+    with pytest.raises(ProfileError, match="language must be one of: en, de"):
+        parse(language=value)
+
+
+def test_an_error_can_be_translated_and_keeps_the_file_and_the_key(tmp_path):
+    path = tmp_path / "profile.toml"
+    path.write_text('time_zone = "UTC"\nmax_heart_rate = 987\n')
+    with pytest.raises(ProfileError) as error:
+        load_profile(path, TODAY)
+    assert str(error.value) == f"{path}: max_heart_rate must be from 100 to 250"
+    assert error.value.text("de") == f"{path}: max_heart_rate muss zwischen 100 und 250 liegen"
+    assert error.value.values == {"key": "max_heart_rate", "low": 100, "high": 250}
+
+
+def test_a_missing_file_can_be_translated(tmp_path):
+    with pytest.raises(ProfileError) as error:
+        load_profile(tmp_path / "missing.toml")
+    assert error.value.text("de").startswith("Keine Profildatei unter ")

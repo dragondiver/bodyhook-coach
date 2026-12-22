@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Status: draft. The coach does not calculate scores yet. These documents describe the planned calculation and give the source for each step. Each document says at the top which steps are decided and which are proposed.
+Status: draft. The coach does not calculate scores yet. These documents describe the planned calculation and give the source for each step. The rules in these documents are decided.
 
 The coach calculates three scores for each day:
 
@@ -39,7 +39,7 @@ A new step needs a source before it goes into the code. If there is no source, t
 
 ## Rules for all scores
 
-Each rule says if it is decided or proposed.
+All these rules are decided.
 
 ### Day
 
@@ -57,7 +57,7 @@ This rule is decided.
 
 The length of a block is the time from its first sample to its last sample. The time awake is part of this time. A block without sleep samples is not a main sleep and not a nap. The coach ignores samples of length 0. These details are decided.
 
-These details are proposed and not decided:
+These details are also decided:
 
 - Two blocks overlap if they share time. Blocks that only touch (one ends where the other starts) do not overlap.
 - An ignored block is ignored as a whole. The coach does not cut it.
@@ -74,7 +74,7 @@ This rule is decided. The baseline is the 28 nights before the last 7 nights. It
 
 ### Profile
 
-This rule is proposed. The profile is a local file of the user. The code reads and checks it ([description](../profile.md)). No endpoint uses it yet. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration.
+This rule is decided. The profile is a local file of the user. The code reads and checks it ([description](../profile.md)). No endpoint uses it yet. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration. It also contains the language of the texts for the reason codes.
 
 Mark: Convention.
 
