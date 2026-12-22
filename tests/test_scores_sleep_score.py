@@ -64,7 +64,7 @@ def main(
 
 
 def sleep_day(day: date, sleep: MainSleep | None) -> SleepDay:
-    return SleepDay(day, "sleep-measurements-3", sleep, (), None if sleep else "no_sleep")
+    return SleepDay(day, "sleep-measurements-4", sleep, (), None if sleep else "no_sleep")
 
 
 def week(onsets: dict[int, tuple[int, int]], **kwargs) -> list[SleepDay]:

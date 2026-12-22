@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from .sleep import ASLEEP_STAGES, MainSleep, Nap, SleepDay
 
-SLEEP_SCORE_FORMULA_VERSION = "sleep-3"
+SLEEP_SCORE_FORMULA_VERSION = "sleep-4"
 
 DEFAULT_TARGET_HOURS = 7.0  # lower limit of the target for adults and for older adults (step 1)
 # Step 2

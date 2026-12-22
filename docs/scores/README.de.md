@@ -52,7 +52,7 @@ Vermerk: Konvention. Viele Samples haben keine Zeitzone, weil das Feld `time_zon
 Diese Regel ist entschieden.
 
 1. Der Coach bildet die Blöcke für jede Quelle einzeln. Er fasst Schlaf-Samples einer Quelle, die weniger als 60 Minuten auseinanderliegen, zu einem Block zusammen. Samples verschiedener Quellen werden nie zu einem Block zusammengefasst.
-2. Eine Uhr hat nur dort Vorrang vor anderen Quellen, wo sich Blöcke zweier Quellen zeitlich überlappen. Dann zählt der Block der Uhr, und der überlappende Block der anderen Quelle wird ignoriert. Ein Block, der keinen anderen Block überlappt, bleibt.
+2. Eine Uhr hat nur dort Vorrang vor anderen Quellen, wo sich Blöcke zweier Quellen zeitlich überlappen. Dann zählt der Block der Uhr, und der überlappende Block der anderen Quelle wird ignoriert, aber nur, wenn der Block der Uhr mindestens halb so lang ist wie der andere Block. Ist er kürzer, zählt der längere Block, und der Block der Uhr wird ignoriert. Ein Block, der keinen anderen Block überlappt, bleibt.
 3. Der Hauptschlaf ist der längste Block, der an dem Tag endet, aus jeder Quelle. Jeder andere Block ist ein Nickerchen. Das Ergebnis nennt die Nickerchen mit ihrer Quelle, sie ändern aber keine Zahl.
 
 Die Länge eines Blocks ist die Zeit von seinem ersten bis zu seinem letzten Sample. Die Zeit im Wachzustand gehört dazu. Ein Block ohne Schlaf-Samples ist kein Hauptschlaf und kein Nickerchen. Der Coach ignoriert Samples mit der Länge 0. Diese Einzelheiten sind entschieden.
@@ -62,7 +62,9 @@ Diese Einzelheiten sind vorgeschlagen und nicht entschieden:
 - Zwei Blöcke überlappen sich, wenn sie Zeit teilen. Blöcke, die sich nur berühren (einer endet, wo der andere beginnt), überlappen sich nicht.
 - Ein ignorierter Block wird als Ganzes ignoriert. Der Coach schneidet ihn nicht zu.
 - Überlappen sich zwei Blöcke von zwei Uhren oder zwei Blöcke von zwei Quellen, die keine Uhren sind, zählt der längere Block. Ist die Länge gleich, entscheidet die Reihenfolge von `bundle_id` und `product_type`.
-- Der Coach geht die Blöcke in dieser Reihenfolge durch: zuerst die Uhr, dann der längere Block, dann die Reihenfolge der Namen. Ein Block bleibt, wenn er keinen Block überlappt, der bleibt und eine andere Quelle hat. Ein ignorierter Block ignoriert keinen anderen Block. Der Coach wendet die Regel auf alle geladenen Blöcke an, nicht nur auf die Blöcke des Tages.
+- Der Coach geht die Blöcke in dieser Reihenfolge durch: zuerst der längere Block, wobei die Länge eines Blocks einer Uhr doppelt zählt. Bei gleicher gewichteter Länge kommt die Uhr zuerst. Dann entscheidet die Reihenfolge der Namen. Ein Block bleibt, wenn er keinen Block überlappt, der bleibt und eine andere Quelle hat. Ein ignorierter Block ignoriert keinen anderen Block. Der Coach wendet die Regel auf alle geladenen Blöcke an, nicht nur auf die Blöcke des Tages.
+
+Vermerk: Konvention. Der Wert „die Hälfte“ ist eine Konvention. Er verhindert, dass ein kurzer Block einer Uhr (zum Beispiel ein Nickerchen) eine Nacht ersetzt, die eine andere Quelle aufgezeichnet hat. Trägt der Nutzer die Uhr die ganze Nacht, haben beide Blöcke fast die gleiche Länge, und der Block der Uhr zählt. Der Vergleich gilt für jedes Paar von Blöcken. Der Coach addiert die Blöcke einer Uhr nicht. Zwei Blöcke einer Uhr, die zusammen einen langen Block einer anderen Quelle abdecken, aber einzeln kürzer als die Hälfte sind, verlieren gegen ihn. Die Regel gilt nur für eine Uhr gegen eine andere Quelle. Sie ändert die Regeln für zwei Uhren und für zwei Quellen, die keine Uhren sind, nicht.
 
 Vermerk: Konvention. Eine Quelle, die keine Herzschlagserien schreibt (zum Beispiel ein iPhone), gibt eine Nacht ohne HRV-Wert. Die Nacht zählt für den Schlaf und fehlt im Mittel der 7 Nächte für HRV. Die 60 Minuten halten eine Nacht zusammen, wenn der Nutzer kurz aufsteht. Ist der Nutzer in der Nacht länger als 60 Minuten wach, wird die Nacht zu zwei Blöcken, und nur der längere Block zählt.
 
