@@ -2,7 +2,7 @@
 
 [English](strain.md)
 
-Stand: Entwurf. Entschieden: Der Score hat eine Zahl von 0 bis 100. Die Schritte 1, 2, 4 und 6 sind entschieden. Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Ebenfalls entschieden (Konvention, 21.12.2026): das Alter, das Profil ohne Geschlecht, die Zeit eines Herzfrequenzwerts, der Tag ohne Workout, der Tag ohne Herzfrequenz, die letzten 28 Tage und Workouts, die sich überlappen. Auch die anderen Regeln in diesem Dokument sind entschieden (22.12.2026). Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
+Stand: Entwurf. Alle Regeln in diesem Dokument sind entschieden (21.12.2026 und 22.12.2026). Der Score hat eine Zahl von 0 bis 100. Der Maximalpuls kommt aus dem Profil oder aus dem Alter, der Ruhepuls ist der Schlafpuls der Baseline, nur Workouts zählen, und die Zahl benutzt eine feste Kurve. Die [Übersicht](README.de.md) erklärt die Vermerke „Quelle“ und „Konvention“.
 
 Strain ist die Trainingslast eines Tages. Der Coach berechnet sie aus der Herzfrequenz in jedem Workout, mit dem Trainingsimpuls (TRIMP) nach Banister.
 
@@ -76,7 +76,7 @@ Workouts, die sich überlappen: Zwei Apps können dasselbe Workout aufzeichnen. 
 
 Der Tag des Workouts, das zählt, ist weiterhin der Tag seines Beginns. Das Ergebnis sagt, wie viele Workouts, die an dem Tag beginnen, als Duplikat ignoriert wurden (`duplicates_ignored`). Die 28 Tage aus Schritt 5 benutzen dieselbe Regel. Vermerk: Konvention. Die Herzfrequenz kommt aus allen Quellen (siehe Schritt 3), deshalb haben zwei Workouts, die sich überlappen, meistens beide Herzfrequenzwerte. Dann zählt das längere Workout.
 
-Auch diese Einzelheiten sind entschieden. Vermerk: Konvention.
+Außerdem folgt der Coach diesen Regeln. Vermerk: Konvention.
 
 - Zwei Workouts überlappen sich, wenn sie Zeit teilen. Workouts, die sich nur berühren, überlappen sich nicht.
 - Sind beide Workouts gleich, entscheidet der frühere Beginn, danach die Reihenfolge von `bundle_id` und `product_type`.
@@ -116,9 +116,9 @@ Vermerk: Konvention. Die Zahl ist absolut: Derselbe Strain gibt für jeden Tag u
 | Keine Baseline und kein Ruhepuls im Profil | Kein Ergebnis | `no_resting_heart_rate` |
 | Tag ohne Workout | Strain ist 0 | keiner |
 | Kein Geschlecht im Profil | Kein Ergebnis | `no_sex` |
-| Ruhepuls nicht kleiner als Maximalpuls | Kein Ergebnis | `heart_rate_range_invalid` |
+| Ruhepuls nicht kleiner als Maximalpuls | Kein Ergebnis. Vermerk: Konvention. | `heart_rate_range_invalid` |
 
-Treffen mehrere Gründe zu, nennt das Ergebnis alle.
+Treffen mehrere Gründe zu, nennt das Ergebnis alle. Eine Ausnahme: `workout_without_heart_rate` steht nur im Ergebnis, wenn der Coach alle Werte für die Berechnung hat, also kein anderer Grund-Code dieser Tabelle zutrifft. Zum Beispiel hat ein Tag ohne `sex` und mit einem Workout ohne Herzfrequenz nur `no_sex`. Vermerk: Konvention.
 
 Der Coach kann Strain ab dem ersten Workout mit Herzfrequenz berechnen, wenn ein Ruhepuls da ist: aus einer Baseline oder aus dem Profil.
 

@@ -173,3 +173,24 @@ def test_a_missing_file_can_be_translated(tmp_path):
     with pytest.raises(ProfileError) as error:
         load_profile(tmp_path / "missing.toml")
     assert error.value.text("de").startswith("Keine Profildatei unter ")
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (b'time_zone = "UTC"\nsex = "\xff\xfesecret"\n', "is not text in UTF-8"),
+        (
+            b'time_zone = "UTC"\nmax_heart_rate = ' + b"7" * 5000 + b"\n",
+            "has a value that the coach cannot read",
+        ),
+    ],
+    ids=["not_utf8", "too_many_digits"],
+)
+def test_a_file_that_cannot_be_decoded_is_a_profile_error(tmp_path, content, message):
+    path = tmp_path / "profile.toml"
+    path.write_bytes(content)
+    with pytest.raises(ProfileError, match=message) as error:
+        load_profile(path, TODAY)
+    assert "secret" not in str(error.value) and "777" not in str(error.value)
+    assert error.value.__cause__ is None and error.value.__suppress_context__
+    assert error.value.text("de").startswith("Die Profildatei ")

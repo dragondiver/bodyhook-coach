@@ -34,10 +34,10 @@ MSG_SLEEP_TRUNCATED = N_(
 )
 
 # Translators: Text for the reason code no_baseline in a recovery result of the coach. The baseline
-# is the user's own earlier nights, and it does not have enough of them yet. %(available)d is the
+# is the user's own earlier nights, and it does not have enough of them. %(available)d is the
 # number of nights with a value in the baseline. %(required)d is the number of nights necessary.
 MSG_NO_BASELINE = N_(
-    "The baseline does not have enough nights yet. Nights available: %(available)d. "
+    "The baseline does not have enough nights. Nights available: %(available)d. "
     "Nights necessary: %(required)d."
 )
 
@@ -50,10 +50,11 @@ MSG_TOO_FEW_NIGHTS = N_(
 )
 
 # Translators: Text for the reason code no_heartbeat_series in a recovery result of the coach. A
-# heartbeat series is a short recording of the time of each heartbeat. Without it there is no heart
-# rate variability, and the recovery number uses the sleeping heart rate only.
+# heartbeat series is a short recording of the time of each heartbeat. A night needs at least two usable
+# series for its heart rate variability. No night has enough, so the recovery number uses the
+# sleeping heart rate only.
 MSG_NO_HEARTBEAT_SERIES = N_(
-    "No night has a heartbeat series, so the number uses the sleeping heart rate only."
+    "No night has enough heartbeat series, so the number uses the sleeping heart rate only."
 )
 
 # Translators: Text for the reason code no_sleeping_heart_rate in a recovery result of the coach. No
@@ -65,14 +66,15 @@ MSG_NO_SLEEPING_HEART_RATE = N_(
 
 # Translators: Text for the reason code no_baseline_variation in a recovery result of the coach. All
 # nights of the baseline (the user's own earlier nights) have the same value, so the coach cannot
-# say how far the last nights are from it.
+# say how far the last nights are from the normal range.
 MSG_NO_BASELINE_VARIATION = N_(
-    "All nights in the baseline have the same value, so the coach cannot calculate a difference from it."
+    "All nights in the baseline have the same value, so the coach cannot calculate the distance to the "
+    "normal range."
 )
 
 # Translators: Text for the reason code workout_without_heart_rate in a strain result of the coach.
-# A workout of the day has no heart rate data, so the strain of the day does not count it.
-MSG_WORKOUT_WITHOUT_HEART_RATE = N_("A workout has no heart rate, so the strain does not count it.")
+# A workout of the day has no heart rate data, so this workout adds nothing to the strain.
+MSG_WORKOUT_WITHOUT_HEART_RATE = N_("A workout has no heart rate, so its part of the strain is missing.")
 
 # Translators: Text for the reason code no_max_heart_rate in a strain result of the coach. The
 # coach does not know the maximum heart rate. Keep max_heart_rate and year_of_birth, they are the
@@ -85,8 +87,8 @@ MSG_NO_MAX_HEART_RATE = N_(
 # coach does not know the resting heart rate. Keep resting_heart_rate, it is the name of a field in
 # the profile file.
 MSG_NO_RESTING_HEART_RATE = N_(
-    "The resting heart rate is not known, because there is no baseline of the sleeping heart rate "
-    "yet. You can set resting_heart_rate in the profile."
+    "The resting heart rate is not known, because there is no baseline of the sleeping heart rate. "
+    "You can set resting_heart_rate in the profile."
 )
 
 # Translators: Text for the reason code no_sex in a strain result of the coach. The profile file
@@ -96,11 +98,14 @@ MSG_NO_SEX = N_("There is no strain without the sex. Set sex in the profile.")
 
 # Translators: Text for the reason code heart_rate_range_invalid in a strain result of the coach.
 # The resting heart rate is equal to or higher than the maximum heart rate, so there is no strain.
-# Keep max_heart_rate, resting_heart_rate and year_of_birth, they are names of fields in the profile
-# file.
+# The resting heart rate comes from the baseline (the user's own earlier nights) or from the profile
+# file. Keep max_heart_rate, resting_heart_rate and year_of_birth, they are names of fields in the
+# profile file.
 MSG_HEART_RATE_RANGE_INVALID = N_(
-    "The resting heart rate is not lower than the maximum heart rate, so there is no strain. Check "
-    "max_heart_rate, resting_heart_rate and year_of_birth in the profile."
+    "The resting heart rate is not lower than the maximum heart rate, so there is no strain. The "
+    "resting heart rate comes from the baseline of the sleeping heart rate or, without a baseline, "
+    "from resting_heart_rate in the profile. Check these values and max_heart_rate and year_of_birth "
+    "in the profile."
 )
 
 # The recovery and the sleep score share the code `no_sleep`.

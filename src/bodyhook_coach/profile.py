@@ -84,6 +84,15 @@ MSG_NOT_TOML = N_("the profile file %(path)s is not valid TOML: %(error)s")
 # file. %(path)s is the path of the file. %(error)s is the message of the operating system.
 MSG_CANNOT_READ = N_("cannot read the profile file %(path)s: %(error)s")
 
+# Translators: Error text about the profile file. It appears when the file is not text in the
+# encoding UTF-8. %(path)s is the path of the file.
+MSG_NOT_UTF8 = N_("the profile file %(path)s is not text in UTF-8")
+
+# Translators: Error text about the profile file. It appears when a value in the file is too large
+# for the coach to read, for example a number with thousands of digits. %(path)s is the path of the
+# file.
+MSG_UNREADABLE_VALUE = N_("the profile file %(path)s has a value that the coach cannot read")
+
 
 class ProfileError(Exception):
     """The profile file is missing, cannot be read, or has a value that is not valid. The text
@@ -196,6 +205,10 @@ def load_profile(path: Path, today: date | None = None) -> Profile:
         raise ProfileError(MSG_NO_FILE, path=path) from None
     except tomllib.TOMLDecodeError as error:
         raise ProfileError(MSG_NOT_TOML, path=path, error=error) from None
+    except UnicodeDecodeError:  # its text holds bytes of the file
+        raise ProfileError(MSG_NOT_UTF8, path=path) from None
+    except ValueError:  # for example a number with more digits than Python converts
+        raise ProfileError(MSG_UNREADABLE_VALUE, path=path) from None
     except OSError as error:
         raise ProfileError(MSG_CANNOT_READ, path=path, error=error.strerror) from None
     try:

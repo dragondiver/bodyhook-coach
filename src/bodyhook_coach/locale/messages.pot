@@ -212,6 +212,22 @@ msgstr ""
 msgid "cannot read the profile file %(path)s: %(error)s"
 msgstr ""
 
+#. Translators: Error text about the profile file. It appears when the file is
+#. not text in the
+#. encoding UTF-8. %(path)s is the path of the file.
+#, python-format
+msgid "the profile file %(path)s is not text in UTF-8"
+msgstr ""
+
+#. Translators: Error text about the profile file. It appears when a value in
+#. the file is too large
+#. for the coach to read, for example a number with thousands of digits.
+#. %(path)s is the path of the
+#. file.
+#, python-format
+msgid "the profile file %(path)s has a value that the coach cannot read"
+msgstr ""
+
 #. Translators: Text for the reason code no_sleep in a score result of the
 #. coach. There is no main
 #. sleep for the day, so there is no sleep score and no recovery for that day.
@@ -253,13 +269,13 @@ msgstr ""
 
 #. Translators: Text for the reason code no_baseline in a recovery result of
 #. the coach. The baseline
-#. is the user's own earlier nights, and it does not have enough of them yet.
+#. is the user's own earlier nights, and it does not have enough of them.
 #. %(available)d is the
 #. number of nights with a value in the baseline. %(required)d is the number of
 #. nights necessary.
 #, python-format
 msgid ""
-"The baseline does not have enough nights yet. Nights available: "
+"The baseline does not have enough nights. Nights available: "
 "%(available)d. Nights necessary: %(required)d."
 msgstr ""
 
@@ -276,12 +292,14 @@ msgstr ""
 
 #. Translators: Text for the reason code no_heartbeat_series in a recovery
 #. result of the coach. A
-#. heartbeat series is a short recording of the time of each heartbeat. Without
-#. it there is no heart
-#. rate variability, and the recovery number uses the sleeping heart rate only.
+#. heartbeat series is a short recording of the time of each heartbeat. A night
+#. needs at least two usable
+#. series for its heart rate variability. No night has enough, so the recovery
+#. number uses the
+#. sleeping heart rate only.
 msgid ""
-"No night has a heartbeat series, so the number uses the sleeping heart "
-"rate only."
+"No night has enough heartbeat series, so the number uses the sleeping "
+"heart rate only."
 msgstr ""
 
 #. Translators: Text for the reason code no_sleeping_heart_rate in a recovery
@@ -298,17 +316,17 @@ msgstr ""
 #. result of the coach. All
 #. nights of the baseline (the user's own earlier nights) have the same value,
 #. so the coach cannot
-#. say how far the last nights are from it.
+#. say how far the last nights are from the normal range.
 msgid ""
 "All nights in the baseline have the same value, so the coach cannot "
-"calculate a difference from it."
+"calculate the distance to the normal range."
 msgstr ""
 
 #. Translators: Text for the reason code workout_without_heart_rate in a strain
 #. result of the coach.
-#. A workout of the day has no heart rate data, so the strain of the day does
-#. not count it.
-msgid "A workout has no heart rate, so the strain does not count it."
+#. A workout of the day has no heart rate data, so this workout adds nothing to
+#. the strain.
+msgid "A workout has no heart rate, so its part of the strain is missing."
 msgstr ""
 
 #. Translators: Text for the reason code no_max_heart_rate in a strain result
@@ -328,7 +346,7 @@ msgstr ""
 #. the profile file.
 msgid ""
 "The resting heart rate is not known, because there is no baseline of the "
-"sleeping heart rate yet. You can set resting_heart_rate in the profile."
+"sleeping heart rate. You can set resting_heart_rate in the profile."
 msgstr ""
 
 #. Translators: Text for the reason code no_sex in a strain result of the
@@ -343,13 +361,17 @@ msgstr ""
 #. result of the coach.
 #. The resting heart rate is equal to or higher than the maximum heart rate, so
 #. there is no strain.
-#. Keep max_heart_rate, resting_heart_rate and year_of_birth, they are names of
-#. fields in the profile
-#. file.
+#. The resting heart rate comes from the baseline (the user's own earlier
+#. nights) or from the profile
+#. file. Keep max_heart_rate, resting_heart_rate and year_of_birth, they are
+#. names of fields in the
+#. profile file.
 msgid ""
 "The resting heart rate is not lower than the maximum heart rate, so there"
-" is no strain. Check max_heart_rate, resting_heart_rate and year_of_birth"
-" in the profile."
+" is no strain. The resting heart rate comes from the baseline of the "
+"sleeping heart rate or, without a baseline, from resting_heart_rate in "
+"the profile. Check these values and max_heart_rate and year_of_birth in "
+"the profile."
 msgstr ""
 
 #. Translators: Error text of the receiver at startup, in the log of the

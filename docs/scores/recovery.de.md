@@ -98,7 +98,7 @@ Vermerk: Studien stützen eine Abweichung von der eigenen Baseline als Zeichen e
 |---|---|---|
 | Weniger als 14 Nächte in der Baseline | Nur Messwerte, keine Einordnung, keine Zahl | `no_baseline` |
 | Weniger als 5 Nächte mit einem Wert in den letzten 7 Nächten | Keine Einordnung, keine Zahl | `too_few_nights` |
-| Keine Herzschlagserie, Herzfrequenz ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
+| Keine Nacht in 35 Nächten hat 2 nutzbare Herzschlagserien, Schlafpuls ist da | Zahl nur aus dem Schlafpuls | `no_heartbeat_series` |
 | Kein Hauptschlaf an dem Tag | Kein Ergebnis für den Tag | `no_sleep` |
 | Kein Schlafpuls in 35 Nächten, Herzschlagserien sind da | Zahl nur aus RMSSD | `no_sleeping_heart_rate` |
 | Die Standardabweichung der Baseline ist 0 | Der Messwert hat keinen z-Wert und gehört nicht zur Zahl. Gibt kein anderer Messwert einen z-Wert: keine Zahl. | `no_baseline_variation` |

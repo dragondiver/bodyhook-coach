@@ -25,7 +25,7 @@ def reason_codes() -> set[str]:
             if name.isupper()
             and name not in NOT_REASON_CODES
             and isinstance(value, str)
-            and re.fullmatch(r"[a-z]+(_[a-z]+)*", value)
+            and re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)*", value)
         }
     return codes
 

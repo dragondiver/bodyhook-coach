@@ -2,7 +2,7 @@
 
 [Deutsch](strain.de.md)
 
-Status: draft. Decided: the score has a number from 0 to 100. Steps 1, 2, 4 and 6 are decided. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. Also decided (convention, 21.12.2026): the age, the profile without sex, the time of a heart rate value, the day without a workout, the day without heart rate, the last 28 days, and workouts that overlap. The other rules in this document are also decided (22.12.2026). The [overview](README.md) explains the marks "Source" and "Convention".
+Status: draft. All rules in this document are decided (21.12.2026 and 22.12.2026). The score has a number from 0 to 100. The maximum heart rate comes from the profile or from the age, the resting heart rate is the sleeping heart rate of the baseline, only workouts count, and the number uses a fixed curve. The [overview](README.md) explains the marks "Source" and "Convention".
 
 Strain is the training load of a day. The coach calculates it from the heart rate during each workout, with the training impulse (TRIMP) of Banister.
 
@@ -76,7 +76,7 @@ Workouts that overlap: two apps can record the same workout. Without a rule, the
 
 The day of the workout that counts is still the day of its start. The result says how many workouts that start on the day were ignored as duplicates (`duplicates_ignored`). The 28 days of step 5 use the same rule. Mark: Convention. The heart rate comes from all sources (see step 3), so two overlapping workouts usually both have heart rate values. Then the longer workout counts.
 
-These details are also decided. Mark: Convention.
+The coach also follows these rules. Mark: Convention.
 
 - Two workouts overlap if they share time. Workouts that only touch do not overlap.
 - If both workouts are equal, the earlier start decides, then the order of `bundle_id` and `product_type`.
@@ -116,9 +116,9 @@ Mark: Convention. The number is absolute: the same strain gives the same number 
 | No baseline and no resting heart rate in the profile | No result | `no_resting_heart_rate` |
 | Day without a workout | Strain is 0 | none |
 | No sex in the profile | No result | `no_sex` |
-| Resting heart rate not lower than the maximum heart rate | No result | `heart_rate_range_invalid` |
+| Resting heart rate not lower than the maximum heart rate | No result. Mark: Convention. | `heart_rate_range_invalid` |
 
-If more than one reason applies, the result lists all of them.
+If more than one reason applies, the result lists all of them. One exception: `workout_without_heart_rate` is in the result only if the coach has all values for the calculation, so no other reason code of this table applies. For example, a day without `sex` and with a workout without heart rate has only `no_sex`. Mark: Convention.
 
 The coach can calculate strain from the first workout with heart rate, if a resting heart rate is available: from a baseline or from the profile.
 
