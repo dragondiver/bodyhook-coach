@@ -119,6 +119,53 @@ class Pending:
     failed: bool
 
 
+def _overlapping(
+    db: sqlite3.Connection, sample_type: str, start: str, end: str, start_floor: str
+) -> list[tuple[str, str, str]]:
+    """`start`, `end` and JSON of each sample of a type that overlaps the span from `start` to `end`.
+
+    `start_floor`: no sample of this type starts before it. It lets the index skip older rows.
+    The times are strings in the format of docs/format.md, which sort in time order.
+    """
+    return db.execute(
+        'SELECT start, "end", sample FROM samples'
+        ' WHERE type = ? AND start > ? AND start < ? AND "end" > ? ORDER BY start',
+        (sample_type, start_floor, end, start),
+    ).fetchall()
+
+
+class Reader:
+    """A connection that only reads, with one snapshot: what it reads does not change while it is
+    open. The calculation of the scores uses its own reader, so that it does not hold the
+    connections of the requests."""
+
+    def __init__(self, path: Path):
+        self._db = connect(path)
+        self._db.execute("PRAGMA query_only = ON")
+        self._db.execute("BEGIN")
+
+    def samples_overlapping(self, sample_type: str, start: str, end: str, start_floor: str) -> list[str]:
+        return [row[2] for row in self.rows_overlapping(sample_type, start, end, start_floor)]
+
+    def rows_overlapping(
+        self, sample_type: str, start: str, end: str, start_floor: str
+    ) -> list[tuple[str, str, str]]:
+        return _overlapping(self._db, sample_type, start, end, start_floor)
+
+    def last_received_at(self) -> str | None:
+        """The time of receipt of the newest batch that is processed. A batch that waits in the
+        queue does not count, because its data is not in `samples` yet."""
+        (value,) = self._db.execute("SELECT MAX(received_at) FROM batches WHERE state = 1").fetchone()
+        return value
+
+    def has_waiting_batches(self) -> bool:
+        """True if a batch waits for processing, also a failed one that stops the queue."""
+        return self._db.execute("SELECT 1 FROM batches WHERE state = 0 LIMIT 1").fetchone() is not None
+
+    def close(self) -> None:
+        self._db.close()  # ends the transaction
+
+
 class Store:
     def __init__(self, path: Path, clock: Callable[[], str] = utc_now, cache_mb: int = 2):
         self._clock = clock
@@ -209,17 +256,14 @@ class Store:
             self._read.execute("SELECT 1 FROM samples LIMIT 1").fetchall()
 
     def samples_overlapping(self, sample_type: str, start: str, end: str, start_floor: str) -> list[str]:
-        """The JSON of each sample of a type that overlaps the span from `start` to `end`.
+        """See `_overlapping`. Only the JSON of each sample."""
+        return [row[2] for row in self.rows_overlapping(sample_type, start, end, start_floor)]
 
-        `start_floor`: no sample of this type starts before it. It lets the index skip older rows.
-        The times are strings in the format of docs/format.md, which sort in time order.
-        """
+    def rows_overlapping(
+        self, sample_type: str, start: str, end: str, start_floor: str
+    ) -> list[tuple[str, str, str]]:
         with self._read_lock:
-            rows = self._read.execute(
-                'SELECT sample FROM samples WHERE type = ? AND start > ? AND start < ? AND "end" > ? ORDER BY start',
-                (sample_type, start_floor, end, start),
-            ).fetchall()
-        return [row[0] for row in rows]
+            return _overlapping(self._read, sample_type, start, end, start_floor)
 
     # --- The side of the worker ---------------------------------------------------------------
 

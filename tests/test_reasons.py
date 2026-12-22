@@ -32,7 +32,7 @@ def reason_codes() -> set[str]:
 
 def test_the_codes_are_found():
     assert {"no_sleep", "no_baseline", "no_sex", "no_sleeping_heart_rate"} <= reason_codes()
-    assert len(reason_codes()) == 15
+    assert len(reason_codes()) == 16
 
 
 def test_each_code_has_a_text_and_no_text_is_without_a_code():

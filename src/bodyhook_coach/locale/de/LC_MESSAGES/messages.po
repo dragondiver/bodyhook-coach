@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Bodyhook Coach\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 09:05+0100\n"
+"POT-Creation-Date: 2026-12-22 09:41+0100\n"
 "PO-Revision-Date: 2026-12-20 14:51+0100\n"
 "Last-Translator: Bodyhook Coach contributors\n"
 "Language: de\n"
@@ -16,9 +16,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#. Translators: Error text in the reply of POST /ingest and GET /ingest (status
-#. 401). The app shows
-#. it when the token that the user entered is missing or incorrect.
+#. Translators: Error text in the reply of POST /ingest, GET /ingest and /mcp
+#. (status 401). The app
+#. or the MCP client shows it when the token is missing or incorrect.
 msgid "The token is missing or incorrect."
 msgstr "Der Token fehlt oder ist falsch."
 
@@ -148,6 +148,37 @@ msgstr "Diese URL nimmt diese HTTP-Methode nicht an."
 #. programming error. The details are only in the log of the receiver.
 msgid "The receiver has an internal error."
 msgstr "Der Empfänger hat einen internen Fehler."
+
+#. Translators: Error text of a tool of the MCP server. The AI model shows it
+#. to the user when the
+#. date of a request has the wrong form or is before the year 1900. Keep
+#. YYYY-MM-DD and the example.
+msgid "The date must have the form YYYY-MM-DD, for example 2030-01-15."
+msgstr ""
+"Das Datum muss die Form JJJJ-MM-TT haben (YYYY-MM-DD), zum Beispiel "
+"2030-01-15."
+
+#. Translators: Error text of a tool of the MCP server. It appears when the
+#. date of a request is
+#. after today.
+msgid "The date is in the future. There are no scores for it."
+msgstr "Das Datum liegt in der Zukunft. Dafür gibt es keine Scores."
+
+#. Translators: Error text of a tool of the MCP server. It appears when the
+#. number of days of a
+#. trend is too low or too high. %(max)d is the highest number. Keep days, it
+#. is the name of the
+#. input.
+#, python-format
+msgid "days must be from 1 to %(max)d."
+msgstr "days muss zwischen 1 und %(max)d liegen."
+
+#. Translators: Error text of a tool of the MCP server. It appears when the
+#. coach has a programming
+#. error or cannot read its database. The details are only in the log of the
+#. coach.
+msgid "The coach cannot calculate the scores because of an internal error."
+msgstr "Der Coach kann die Scores wegen eines internen Fehlers nicht berechnen."
 
 #. Translators: Error text about the profile file, the local file with the
 #. values of the user. It
@@ -434,6 +465,18 @@ msgstr ""
 "oder, ohne Baseline, aus resting_heart_rate im Profil. Prüfe diese Werte "
 "sowie max_heart_rate und year_of_birth im Profil."
 
+#. Translators: Text for the reason code day_not_complete in a result of the
+#. coach. Either the
+#. iPhone app did not send data after the end of this day, or data that it sent
+#. still waits for
+#. processing in the coach. The scores of the day can change.
+msgid ""
+"The coach does not have all data for this day yet, or some data still "
+"waits for processing. The numbers are an interim state."
+msgstr ""
+"Der Coach hat noch nicht alle Daten dieses Tages, oder einige Daten "
+"warten noch auf die Verarbeitung. Die Zahlen sind ein Zwischenstand."
+
 #. Translators: Error text of the receiver at startup, in the log of the
 #. program. The operator
 #. sees it when BODYHOOK_TOKEN is missing, too short, or has spaces or
@@ -460,4 +503,66 @@ msgstr "BODYHOOK_MAX_BODY_MB muss eine ganze Zahl ab 1 sein."
 #. sees it when BODYHOOK_MAX_PENDING_MB is not a whole number of 1 or more.
 msgid "BODYHOOK_MAX_PENDING_MB must be a whole number of 1 or more."
 msgstr "BODYHOOK_MAX_PENDING_MB muss eine ganze Zahl ab 1 sein."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when BODYHOOK_MCP_TOKEN is set, but is too short or has spaces or
+#. non-ASCII characters.
+#. %(min)d is the minimum length of the token.
+#, python-format
+msgid ""
+"BODYHOOK_MCP_TOKEN is not valid. Set it to %(min)d or more printable "
+"characters without spaces, or leave it empty."
+msgstr ""
+"BODYHOOK_MCP_TOKEN ist nicht gültig. Setze ihn auf %(min)d oder mehr "
+"druckbare Zeichen ohne Leerzeichen, oder lass ihn leer."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when the token of the MCP server is equal to the token of the app. Keep
+#. the names.
+msgid "BODYHOOK_MCP_TOKEN must be different from BODYHOOK_TOKEN."
+msgstr "BODYHOOK_MCP_TOKEN muss sich von BODYHOOK_TOKEN unterscheiden."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when only one or two of the three settings for the sign-in provider
+#. (OIDC) are set. Keep the
+#. names.
+msgid ""
+"Set all of BODYHOOK_OIDC_ISSUER, BODYHOOK_OIDC_AUDIENCE and "
+"BODYHOOK_OIDC_SUBJECTS, or none of them."
+msgstr ""
+"Setze BODYHOOK_OIDC_ISSUER, BODYHOOK_OIDC_AUDIENCE und "
+"BODYHOOK_OIDC_SUBJECTS alle drei oder keinen davon."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when the address of the sign-in provider is not an https address. Keep
+#. the name.
+msgid "BODYHOOK_OIDC_ISSUER must be a URL that starts with https://."
+msgstr "BODYHOOK_OIDC_ISSUER muss eine URL sein, die mit https:// beginnt."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when the public address of the coach is not usable. Keep
+#. BODYHOOK_PUBLIC_URL and the example.
+msgid ""
+"BODYHOOK_PUBLIC_URL must be a URL without query, for example "
+"https://coach.example.com or https://example.com/coach."
+msgstr ""
+"BODYHOOK_PUBLIC_URL muss eine URL ohne Query sein, zum Beispiel "
+"https://coach.example.com oder https://example.com/coach."
+
+#. Translators: Error text of the receiver at startup, in the log of the
+#. program. The operator sees
+#. it when a sign-in provider (OIDC) is set, but the public address of the
+#. coach is missing or does
+#. not start with https. Keep BODYHOOK_PUBLIC_URL.
+msgid ""
+"With a sign-in provider, BODYHOOK_PUBLIC_URL must be set and must start "
+"with https://."
+msgstr ""
+"Mit einem Anmeldedienst muss BODYHOOK_PUBLIC_URL gesetzt sein und mit "
+"https:// beginnen."
 

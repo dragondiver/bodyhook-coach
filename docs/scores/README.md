@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Status: draft. The coach does not calculate scores yet. These documents describe the planned calculation and give the source for each step. The rules in these documents are decided.
+Status: draft. The coach calculates the scores when a tool of the [MCP server](../mcp.md) asks for them. These documents describe the calculation and give the source for each step. The rules in these documents are decided.
 
 The coach calculates three scores for each day:
 
@@ -70,7 +70,7 @@ The baseline is the 28 nights before the last 7 nights. It needs a minimum of 14
 
 ### Profile
 
-The profile is a local file of the user. The code reads and checks it ([description](../profile.md)). No endpoint uses it yet. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration. It also contains the language of the texts for the reason codes.
+The profile is a local file of the user. The code reads and checks it ([description](../profile.md)). The [MCP server](../mcp.md) reads it at each tool call. It contains the values that the samples do not give: time zone, year of birth, sex, maximum heart rate, resting heart rate and the target for the sleep duration. It also contains the language of the texts for the reason codes.
 
 Mark: Convention.
 

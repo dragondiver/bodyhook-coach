@@ -6,6 +6,9 @@ __pycache__/
 .env
 *.sqlite3
 profile.local.*
+# The folder that compose.yaml mounts at /config. Only the empty marker is in git.
+config/*
+!config/.gitkeep
 *.mo
 *.sqlite3-wal
 *.sqlite3-shm

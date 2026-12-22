@@ -4,7 +4,7 @@
 
 Status: draft. The receiver can change until the first release of the app.
 
-The receiver takes the batches of the Bodyhook app and saves them in a SQLite database. It follows the rules in the [data format](format.md). It does not calculate scores yet.
+The receiver takes the batches of the Bodyhook app and saves them in a SQLite database. It follows the rules in the [data format](format.md). It does not calculate scores when a batch arrives. The [MCP server](mcp.md) in the same process calculates them when a client asks.
 
 The receiver works in two steps. First it stores each batch as it arrived and replies with `200`. Then a worker processes the stored batches, one after the other. The app asks for the state of processing with a status request.
 
@@ -98,13 +98,15 @@ The receiver reads environment variables.
 | `BODYHOOK_DB` | `bodyhook.sqlite3` | Path of the SQLite file. The Docker image sets `/data/bodyhook.sqlite3`. |
 | `BODYHOOK_MAX_BODY_MB` | `20` | Largest body that the receiver reads, in megabytes. |
 | `BODYHOOK_MAX_PENDING_MB` | `2048` | Largest total size of the stored batches that wait for processing, in megabytes. If a new batch does not fit, the receiver replies with `503`. |
-| `BODYHOOK_PROFILE` | `profile.local.toml` | Path of the [profile](profile.md) file. The receiver does not read it. The score code does. |
+| `BODYHOOK_PROFILE` | `profile.local.toml` | Path of the [profile](profile.md) file. The receiver does not read it. The [MCP server](mcp.md) does. |
+
+The [MCP server](mcp.md#settings) has more variables. All are optional.
 
 The default of `BODYHOOK_MAX_PENDING_MB` holds the full history of a long-time user. About 2.3 million samples are about 0.8 GB as batches. The limit leaves room on an SD card of 32 GB. Lower it if the card is small. Each batch that the receiver has processed does not count.
 
 ## Endpoints
 
-`POST /ingest` takes a batch. `GET /ingest` gives the status. `GET /health` replies with `200` if the database works. It needs no token and shows no data.
+`POST /ingest` takes a batch. `GET /ingest` gives the status. `GET /health` replies with `200` if the database works. It needs no token and shows no data. With a sign-in for MCP, the same process also has [`/mcp`](mcp.md).
 
 ### POST /ingest
 

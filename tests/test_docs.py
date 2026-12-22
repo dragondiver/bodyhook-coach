@@ -78,3 +78,14 @@ def test_no_rule_is_marked_proposed_any_more():
     for name in names:
         assert not re.search(r"proposed", read(f"{name}.md"), re.IGNORECASE), name
         assert not re.search(r"vorgeschlagen", read(f"{name}.de.md"), re.IGNORECASE), name
+
+
+def test_mcp_documents_say_the_same_and_name_each_setting():
+    english, german = read("mcp.md"), read("mcp.de.md")
+    blocks = re.compile(r"```\w*\n(.*?)```", re.DOTALL)
+    assert blocks.findall(english) == blocks.findall(german)
+    headings = re.compile(r"^#+ ", re.MULTILINE)
+    assert len(headings.findall(english)) == len(headings.findall(german))
+    for name in ("MCP_TOKEN", "OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_SUBJECTS", "PUBLIC_URL"):
+        assert f"`BODYHOOK_{name}`" in english and f"`BODYHOOK_{name}`" in german
+        assert f"BODYHOOK_{name}" in (ROOT / "compose.yaml").read_text()

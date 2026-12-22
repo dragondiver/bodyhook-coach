@@ -6,6 +6,15 @@ services:
     environment:
       # Set it in your shell or in a .env file next to this file. Git ignores .env.
       BODYHOOK_TOKEN: "${BODYHOOK_TOKEN:?Set BODYHOOK_TOKEN first, see docs/receiver.md}"
+      # The MCP server (docs/mcp.md). All are optional. Without a token and without OIDC, there
+      # is no /mcp.
+      BODYHOOK_MCP_TOKEN: "${BODYHOOK_MCP_TOKEN:-}"
+      BODYHOOK_OIDC_ISSUER: "${BODYHOOK_OIDC_ISSUER:-}"
+      BODYHOOK_OIDC_AUDIENCE: "${BODYHOOK_OIDC_AUDIENCE:-}"
+      BODYHOOK_OIDC_SUBJECTS: "${BODYHOOK_OIDC_SUBJECTS:-}"
+      BODYHOOK_PUBLIC_URL: "${BODYHOOK_PUBLIC_URL:-}"
+      # The profile of the user (docs/profile.md). The coach runs without the file.
+      BODYHOOK_PROFILE: /config/profile.local.toml
     ports:
       # Only this computer can reach the port. A reverse proxy with TLS publishes it.
       # BODYHOOK_PORT changes the port on the host. The binding stays 127.0.0.1.
@@ -17,6 +26,7 @@ services:
         max-file: "3"
     volumes:
       - data:/data
+      - ./config:/config:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
