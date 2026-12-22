@@ -102,7 +102,7 @@ Der Coach kann die Zahl ab der ersten Nacht berechnen.
 - Der Coach kann die Zeit vor dem Einschlafen nicht messen. Die Studie hat eine Schwelle dafür (Ohayon 2017), der Coach benutzt sie aber nicht.
 - Uhren erkennen Schlaf besser als Wachzeit. In einer Studie erkannten sie 29 bis 52 % der Wachzeit richtig (Schyvens 2025). Die Wachzeit nach dem Einschlafen kann deshalb zu niedrig sein.
 - Nickerchen ändern die Zahl nicht.
-- Ein kurzer Block einer Uhr, der einen langen Block einer anderen Quelle überlappt, ersetzt ihn als Ganzes. Beispiel: Der Block der Uhr geht von 22:00 bis 22:30, der Block des Telefons von 22:15 bis 06:30. Der Coach ignoriert den Block des Telefons. Der Hauptschlaf des Tages, an dem der Block der Uhr endet, dauert 30 Minuten, und der Tag danach hat keinen Schlaf. Eine spätere Regel kann das ändern. Sie ist offen.
+- Ein Block einer Uhr zählt gegen einen längeren Block einer anderen Quelle nur, wenn er mindestens halb so lang ist (Regel: [Übersicht der Scores](README.de.md#hauptschlaf)). Der Coach vergleicht jedes Paar von Blöcken und addiert keine Blöcke. Hat eine Uhr zwei Blöcke, die einzeln kürzer als die Hälfte eines Blocks des Telefons sind, zählt der Block des Telefons, auch wenn die beiden Blöcke der Uhr ihn zusammen abdecken.
 
 ## Literatur
 

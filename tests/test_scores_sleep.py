@@ -322,10 +322,10 @@ def test_overlapping_blocks_of_a_watch_and_a_phone_keep_the_watch_block():
 
 
 def test_a_partly_overlapping_block_is_ignored_as_a_whole_and_not_cut():
-    watch = [s(utc(14, 22), 120, "asleep_core", WATCH)]  # 22:00 to 24:00 UTC
-    phone = [s(utc(14, 23), 300, "asleep_unspecified", PHONE)]  # 23:00 to 04:00 UTC, shares 60 min
+    watch = [s(utc(14, 22), 180, "asleep_core", WATCH)]  # 22:00 to 01:00 UTC
+    phone = [s(utc(14, 23), 300, "asleep_unspecified", PHONE)]  # 23:00 to 04:00 UTC, shares 120 min
     result = sleep_day(phone + watch, DAY15, BERLIN)
-    assert result.main_sleep.source == WATCH and result.main_sleep.duration_s == 120 * 60
+    assert result.main_sleep.source == WATCH and result.main_sleep.duration_s == 180 * 60
     assert result.naps == ()  # the 3 h after the watch block are not kept either
 
 
@@ -385,7 +385,7 @@ def test_two_watches_that_overlap_keep_the_longer_block():
 def test_an_ignored_block_does_not_ignore_a_third_block():
     # Chain: the watch block ignores the longer phone block. The other phone block overlaps only
     # the ignored one, so it stays.
-    watch = [s(utc(14, 21), 120, "asleep_core", WATCH)]  # 21:00 to 23:00
+    watch = [s(utc(14, 21), 180, "asleep_core", WATCH)]  # 21:00 to 24:00, half of the phone block
     phone = [s(utc(14, 22), 360, "asleep_unspecified", PHONE)]  # 22:00 to 04:00, ignored
     other = [s(utc(15, 3), 60, "asleep_unspecified", OTHER_PHONE)]  # 03:00 to 04:00, inside `phone`
     result = sleep_day(watch + phone + other, DAY15, BERLIN)
@@ -399,3 +399,96 @@ def test_the_overlap_is_found_across_days():
     phone = [s(utc(14, 22), 360, "asleep_unspecified", PHONE)]  # 22:00 to 04:00 UTC
     assert sleep_day(watch + phone, DAY15, BERLIN).main_sleep is None
     assert sleep_day(watch + phone, date(2030, 1, 14), BERLIN).main_sleep.source == WATCH
+
+
+# Watch against another source: a watch block counts only if it is at least half as long.
+
+
+def _pick(*groups: list[SleepSample]) -> tuple:
+    """Main sleep source and the nap sources, for every order of the groups."""
+    import itertools
+
+    results = set()
+    for order in itertools.permutations(groups):
+        samples = [x for g in order for x in g]
+        # A second order inside each group, to test that the input order does not matter.
+        for ordered in (samples, samples[::-1]):
+            r = sleep_day(ordered, DAY15, BERLIN)
+            results.add((r.main_sleep.source if r.main_sleep else None, tuple(n.source for n in r.naps)))
+    assert len(results) == 1
+    return results.pop()
+
+
+def test_a_short_watch_block_does_not_replace_a_long_phone_block():
+    watch = [s(utc(14, 21), 30, "asleep_core", WATCH)]  # 22:00 to 22:30 Berlin
+    phone = [s(utc(14, 21, 15), 495, "asleep_unspecified", PHONE)]  # 22:15 to 06:30 Berlin
+    main, naps = _pick(watch, phone)
+    assert main == PHONE and naps == ()  # the watch block is ignored, not a nap
+
+
+def test_a_watch_block_of_7_hours_wins_against_a_phone_block_of_8_hours():
+    watch = [s(utc(14, 22), 420, "asleep_core", WATCH)]  # 23:00 to 06:00 Berlin
+    phone = [s(utc(14, 21, 30), 480, "asleep_unspecified", PHONE)]  # 22:30 to 06:30 Berlin
+    main, naps = _pick(watch, phone)
+    assert main == WATCH and naps == ()
+
+
+def test_a_watch_block_of_exactly_half_the_length_wins():
+    watch = [s(utc(14, 22), 240, "asleep_core", WATCH)]  # 4 h
+    phone = [s(utc(14, 21), 480, "asleep_unspecified", PHONE)]  # 8 h
+    assert _pick(watch, phone) == (WATCH, ())
+
+
+def test_a_watch_block_one_minute_below_half_the_length_loses():
+    watch = [s(utc(14, 22), 239, "asleep_core", WATCH)]
+    phone = [s(utc(14, 21), 480, "asleep_unspecified", PHONE)]
+    assert _pick(watch, phone) == (PHONE, ())
+
+
+def test_two_short_watch_blocks_do_not_replace_one_long_phone_block():
+    phone = [s(utc(14, 19), 720, "asleep_unspecified", PHONE)]  # 12 h
+    watches = [s(utc(14, 21), 60, "asleep_core", WATCH), s(utc(15, 3), 60, "asleep_core", WATCH)]
+    assert _pick(phone, watches) == (PHONE, ())
+
+
+def test_two_watch_blocks_that_are_each_below_half_lose_even_if_they_cover_the_phone_block():
+    # Each block is 5 h, the phone block is 12 h. The sum is 10 h. The comparison is per pair.
+    phone = [s(utc(14, 19), 720, "asleep_unspecified", PHONE)]
+    watches = [s(utc(14, 19), 300, "asleep_core", WATCH), s(utc(15, 2), 300, "asleep_core", WATCH)]
+    assert _pick(phone, watches) == (PHONE, ())
+
+
+def test_two_watch_blocks_of_6_hours_win_against_a_phone_block_of_12_hours():
+    phone = [s(utc(14, 19), 720, "asleep_unspecified", PHONE)]
+    watches = [s(utc(14, 19), 360, "asleep_core", WATCH), s(utc(15, 2), 360, "asleep_core", WATCH)]
+    main, naps = _pick(phone, watches)
+    assert main == WATCH and naps == (WATCH,)
+
+
+def test_the_half_rule_is_not_used_between_two_sources_that_are_not_watches():
+    long_phone = [s(utc(14, 21), 480, "asleep_unspecified", PHONE)]
+    short_phone = [s(utc(14, 22), 30, "asleep_unspecified", OTHER_PHONE)]  # far below half
+    assert _pick(long_phone, short_phone) == (PHONE, ())
+    # The lower `bundle_id` wins at equal length. It does not need half the length.
+    other_long = [s(utc(14, 21), 480, "asleep_unspecified", OTHER_PHONE)]
+    assert _pick(long_phone, other_long) == (OTHER_PHONE, ())
+
+
+def test_two_watches_are_compared_by_length_only():
+    longer = [s(utc(14, 21), 480, "asleep_core", OTHER_WATCH)]
+    shorter = [s(utc(14, 22), 240, "asleep_core", WATCH)]  # exactly half, still loses
+    assert _pick(longer, shorter) == (OTHER_WATCH, ())
+
+
+def test_chain_of_three_sources_is_the_same_for_every_input_order():
+    # The short watch block loses against the long phone block. The other phone block overlaps
+    # only the ignored watch block, so it stays and is a nap.
+    watch = [s(utc(14, 23), 60, "asleep_core", WATCH)]  # 23:00 to 24:00 UTC
+    phone = [s(utc(14, 23, 30), 480, "asleep_unspecified", PHONE)]  # 23:30 to 07:30
+    other = [s(utc(14, 23), 20, "asleep_unspecified", OTHER_PHONE)]  # 23:00 to 23:20, overlaps only watch
+    main, naps = _pick(watch, phone, other)
+    assert main == PHONE and naps == (OTHER_PHONE,)
+    # A watch block of half the length wins, and the phone block is ignored. The other phone
+    # block overlaps the watch block now, so it is ignored too.
+    watch2 = [s(utc(14, 23), 240, "asleep_core", WATCH)]  # 23:00 to 03:00
+    assert _pick(watch2, phone, other) == (WATCH, ())

@@ -102,7 +102,7 @@ The coach can calculate the number from the first night.
 - The coach cannot measure the time before sleep onset. The study has a threshold for it (Ohayon 2017), but the coach does not use it.
 - Watches find sleep better than they find time awake. In one study, they correctly found 29 to 52 % of the time awake (Schyvens 2025). Thus the time awake after sleep onset can be too low.
 - Naps do not change the number.
-- A short block of a watch that overlaps a long block of another source replaces it as a whole. Example: the watch block is from 22:00 to 22:30 and the phone block is from 22:15 to 06:30. The coach ignores the phone block. The main sleep of the day on which the watch block ends is 30 minutes, and the next day has no sleep. A later rule can change this. It is open.
+- A block of a watch counts against a longer block of another source only if it is at least half as long (rule: [scores overview](README.md#main-sleep)). The coach compares each pair of blocks and does not add up blocks. If a watch has two blocks that are each shorter than half of a phone block, the phone block counts, also when the two blocks of the watch together cover it.
 
 ## References
 

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 from .day import day_of, night_day, resolve_zone
 
-FORMULA_VERSION = "sleep-measurements-3"
+FORMULA_VERSION = "sleep-measurements-4"
 
 JOIN_GAP = timedelta(minutes=60)  # samples that are less than this apart form one block
 LONG_AWAKENING = timedelta(minutes=5)  # an awakening is long if it is longer than this
@@ -179,20 +179,33 @@ def overlaps(a: Block, b: Block) -> bool:
     return a.start < b.end and b.start < a.end
 
 
+# A watch block counts against a longer block of another source if it is at least 1/2 as long.
+WATCH_MIN_SHARE = 2
+
+
 def _precedence(block: Block) -> tuple:
-    """Order of the blocks when blocks of two sources overlap: a watch first, then the longest
-    block, then the names of the source (`bundle_id`, `product_type`), then the start. The last
-    two make the order stable."""
+    """Order of the blocks when blocks of two sources overlap.
+
+    A watch block counts against a block of another source if it is at least half as long as that
+    block (docs/scores/README.md, "Main sleep"). So the length of a watch block is counted twice,
+    and the blocks are sorted by this weighted length, longest first. Two watch blocks, or two
+    blocks of other sources, are compared by their real length, because both sides have the same
+    weight. At equal weighted length a watch comes first, so exactly half is enough. Then the names
+    of the source (`bundle_id`, `product_type`) and the start make the order stable. The order is
+    total, so the result does not depend on the order of the input.
+    """
     source = block.samples[0].source
-    return (not source.is_watch, -block.length, source.bundle_id, source.product_type or "", block.start)
+    weighted = block.length * WATCH_MIN_SHARE if source.is_watch else block.length
+    return (-weighted, not source.is_watch, source.bundle_id, source.product_type or "", block.start)
 
 
 def select_blocks(samples: list[SleepSample]) -> list[Block]:
     """The blocks of all sources, without the blocks that lose against an overlapping block.
 
     The coach makes blocks for each source. Samples of different sources are never joined. A block
-    is ignored as a whole, not cut, if it overlaps a kept block of a different source. The blocks
-    are tried in the order of `_precedence`, so a block that was ignored does not ignore another
+    is ignored as a whole, not cut, if it overlaps a kept block of a different source. A watch block
+    that is shorter than half of an overlapping block of another source loses against it. The
+    blocks are tried in the order of `_precedence`, so a block that was ignored does not ignore another
     block. Two blocks of the same source never overlap, because `build_blocks` joins them.
     Returns the kept blocks in time order.
     """
