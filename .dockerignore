@@ -7,6 +7,8 @@
 *.sqlite3*
 *.mo
 .env
+config
+profile.local.*
 tests
 docs
 examples

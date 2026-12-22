@@ -5,7 +5,15 @@ description = "Build your own fitness coach from Apple Health data"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
-dependencies = ["fastapi>=0.115", "jsonschema>=4.26", "tzdata>=2024.1", "uvicorn>=0.34"]
+dependencies = [
+    "fastapi>=0.115",
+    "httpx2>=2.18.1",
+    "jsonschema>=4.26",
+    "mcp>=2,<3",
+    "pyjwt[crypto]>=2.10",
+    "tzdata>=2024.1",
+    "uvicorn>=0.34",
+]
 
 [dependency-groups]
 dev = [

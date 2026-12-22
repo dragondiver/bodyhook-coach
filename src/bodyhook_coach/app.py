@@ -1,4 +1,5 @@
-"""The HTTP interface: POST /ingest, GET /ingest (the status) and GET /health."""
+"""The HTTP interface: POST /ingest, GET /ingest (the status), GET /health and, if a sign-in for
+MCP is set, /mcp (mcp_server.py)."""
 
 import asyncio
 import hmac
@@ -6,7 +7,7 @@ import json
 import logging
 import sqlite3
 import traceback
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -25,8 +26,8 @@ log = logging.getLogger("bodyhook_coach")
 MAX_ENTRIES = 1000
 WORKER_CACHE_MB = 64  # page cache of the worker, see store.connect
 
-# Translators: Error text in the reply of POST /ingest and GET /ingest (status 401). The app shows
-# it when the token that the user entered is missing or incorrect.
+# Translators: Error text in the reply of POST /ingest, GET /ingest and /mcp (status 401). The app
+# or the MCP client shows it when the token is missing or incorrect.
 MSG_UNAUTHORIZED = N_("The token is missing or incorrect.")
 
 # Translators: Error text in the reply of POST /ingest (status 400). The app shows it when the
@@ -232,11 +233,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Store(settings.db_path, cache_mb=WORKER_CACHE_MB), settings.max_tries, settings.retry_delay_s
     )
 
+    mcp = None
+    if settings.mcp_enabled:
+        from .mcp_server import McpService  # no MCP code runs without a sign-in for MCP
+
+        mcp = McpService(settings)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if settings.start_worker:
             worker.start()
-        yield
+        async with mcp.run() if mcp else nullcontext():
+            yield
         worker.stop()
         store.close()
         worker.close()
@@ -255,6 +263,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store = store  # for tests
     app.state.worker = worker
     app.state.settings = settings
+    app.state.mcp = mcp
 
     @app.exception_handler(Reply)
     async def reply(request: Request, error: Reply):
@@ -312,5 +321,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             _log_unexpected(error)
             raise Reply(500, MSG_INTERNAL) from None
         return {"status": "ok"}
+
+    if mcp:
+        mcp.add_routes(app, lambda request: _error(request, 401, MSG_UNAUTHORIZED))
 
     return app

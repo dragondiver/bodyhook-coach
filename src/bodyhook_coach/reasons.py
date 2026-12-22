@@ -1,11 +1,11 @@
-"""The text of each reason code of the scores, in the gettext catalog.
+"""The text of each reason code of the scores and of a day, in the gettext catalog.
 
 A score gives a reason code (docs/scores/). `reason_text` gives the text for that code in a
 language. The texts say what is missing and what the user can do. They make no health claim.
 """
 
 from .i18n import N_, translate
-from .scores import recovery, sleep_score, strain
+from .scores import day, recovery, sleep_score, strain
 
 # Translators: Text for the reason code no_sleep in a score result of the coach. There is no main
 # sleep for the day, so there is no sleep score and no recovery for that day.
@@ -108,6 +108,13 @@ MSG_HEART_RATE_RANGE_INVALID = N_(
     "in the profile."
 )
 
+# Translators: Text for the reason code day_not_complete in a result of the coach. The iPhone app
+# did not send data after the end of this day, so data of the day can be missing. The scores of the
+# day can change when the app sends again.
+MSG_DAY_NOT_COMPLETE = N_(
+    "The coach did not receive data after the end of this day, so these values are an interim state."
+)
+
 # The recovery and the sleep score share the code `no_sleep`.
 REASON_TEXTS = {
     sleep_score.NO_SLEEP: MSG_NO_SLEEP,
@@ -125,6 +132,7 @@ REASON_TEXTS = {
     strain.NO_RESTING_HEART_RATE: MSG_NO_RESTING_HEART_RATE,
     strain.NO_SEX: MSG_NO_SEX,
     strain.HEART_RATE_RANGE_INVALID: MSG_HEART_RATE_RANGE_INVALID,
+    day.DAY_NOT_COMPLETE: MSG_DAY_NOT_COMPLETE,
 }
 
 

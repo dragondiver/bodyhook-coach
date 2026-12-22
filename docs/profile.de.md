@@ -2,7 +2,7 @@
 
 [English](profile.md)
 
-Stand: Entwurf. Das Profil ist eine lokale Datei mit den Werten, die die Samples nicht liefern. Die [Scores](scores/README.de.md) benutzen sie. Der Code liest und prüft die Datei. Noch benutzt kein Endpunkt des Receivers sie.
+Stand: Entwurf. Das Profil ist eine lokale Datei mit den Werten, die die Samples nicht liefern. Die [Scores](scores/README.de.md) benutzen sie. Der Code liest und prüft die Datei. Der [MCP-Server](mcp.de.md) liest sie bei jedem Werkzeugaufruf. Dort steht auch, wo die Datei mit Docker Compose liegt.
 
 ## Datei
 

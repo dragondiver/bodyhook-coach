@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Stand: Entwurf. Der Coach berechnet noch keine Scores. Diese Dokumente beschreiben die geplante Berechnung und nennen für jeden Schritt die Quelle. Die Regeln in diesen Dokumenten sind entschieden.
+Stand: Entwurf. Der Coach berechnet die Scores, wenn ein Werkzeug des [MCP-Servers](../mcp.de.md) danach fragt. Diese Dokumente beschreiben die Berechnung und nennen für jeden Schritt die Quelle. Die Regeln in diesen Dokumenten sind entschieden.
 
 Der Coach berechnet für jeden Tag drei Scores:
 
@@ -70,7 +70,7 @@ Die Baseline sind die 28 Nächte vor den letzten 7 Nächten. Sie braucht mindest
 
 ### Profil
 
-Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Noch benutzt kein Endpunkt sie. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer. Es enthält auch die Sprache der Texte zu den Grund-Codes.
+Das Profil ist eine lokale Datei des Nutzers. Der Code liest und prüft sie ([Beschreibung](../profile.de.md)). Der [MCP-Server](../mcp.de.md) liest sie bei jedem Werkzeugaufruf. Es enthält die Werte, die die Samples nicht liefern: Zeitzone, Geburtsjahr, Geschlecht, Maximalpuls, Ruhepuls und das Ziel für die Schlafdauer. Es enthält auch die Sprache der Texte zu den Grund-Codes.
 
 Vermerk: Konvention.
 

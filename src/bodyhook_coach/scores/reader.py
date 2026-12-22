@@ -1,8 +1,13 @@
-"""Reads sleep samples from the store, read-only, and hands them to the pure functions."""
+"""Reads samples from the store, read-only, and hands them to the pure functions.
+
+`read_day` reads the three scores of one day. `read_trend` reads a period: it uses the same
+functions for each day, but its `PeriodSamples` loads and parses each row one time.
+"""
 
 import json
 import math
-from dataclasses import replace
+from bisect import bisect_left, bisect_right
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 
 from ..profile import Profile
@@ -91,21 +96,17 @@ def read_sleep_samples(
 
     A row that cannot be parsed is skipped. `skipped[0]` counts such rows, if the caller gives it.
     """
-    begin = window_start(first_day, default_time_zone)
-    end = day_bounds(last_day, default_time_zone)[1] + MARGIN
-    floor = format_time(begin - MAX_SAMPLE_LENGTH)
-    rows = store.samples_overlapping("sleep", format_time(begin), format_time(end), floor)
-    samples = []
-    for raw in rows:
-        try:
-            sample = to_sample(raw)
-        except UNUSABLE_ROW:
-            if skipped is not None:
-                skipped[0] += 1
-            continue
-        if sample is not None:
-            samples.append(sample)
-    return samples
+    skipped = [0] if skipped is None else skipped
+    return _load(
+        store,
+        "sleep",
+        window_start(first_day, default_time_zone),
+        day_bounds(last_day, default_time_zone)[1] + MARGIN,
+        to_sample,
+        MAX_SAMPLE_LENGTH,
+        skipped,
+        slack=timedelta(0),
+    )
 
 
 def window_start(first_day: date, default_time_zone: str) -> datetime:
@@ -148,6 +149,16 @@ def parse_reading(raw: str) -> Reading | None:
     return Reading(parse_time(data["start"]), parse_time(data["end"]), data["value"], parse_source(data))
 
 
+UNREADABLE = object()  # the result of a row that cannot be parsed
+
+
+def _parse(parse, raw: str):
+    try:
+        return parse(raw)
+    except UNUSABLE_ROW:
+        return UNREADABLE
+
+
 def _load(
     store: Store,
     sample_type: str,
@@ -156,21 +167,21 @@ def _load(
     parse,
     floor: timedelta,
     skipped: list[int],
+    slack: timedelta = QUERY_SLACK,
 ) -> list:
     """The parsed samples. A row that cannot be parsed is skipped and counted in `skipped[0]`. The
-    count has no content of the row."""
-    start = start - QUERY_SLACK
+    count has no content of the row. `store` is a `Store`, a `Reader` or a `PeriodSamples`."""
+    start = start - slack
     rows = store.samples_overlapping(
         sample_type, format_time(start), format_time(end), format_time(start - floor)
     )
+    parse_row = getattr(store, "parse", _parse)
     result = []
     for raw in rows:
-        try:
-            sample = parse(raw)
-        except UNUSABLE_ROW:
+        sample = parse_row(parse, raw)
+        if sample is UNREADABLE:
             skipped[0] += 1
-            continue
-        if sample is not None:
+        elif sample is not None:
             result.append(sample)
     return result
 
@@ -316,3 +327,84 @@ def read_strain(store: Store, day: date, profile: Profile) -> StrainResult:
         resting_heart_rate=profile.resting_heart_rate,
     )
     return replace(result, skipped_samples=skipped[0])
+
+
+# --- One day and a period -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DayScores:
+    day: date
+    recovery: RecoveryResult
+    sleep: SleepScore
+    strain: StrainResult
+
+
+def read_day(store: Store, day: date, profile: Profile) -> DayScores:
+    """The three scores of one day, each with its own queries."""
+    target = profile.sleep_target_hours
+    return DayScores(
+        day,
+        read_recovery(store, day, profile.time_zone),
+        read_sleep_score(store, day, profile.time_zone, DEFAULT_TARGET_HOURS if target is None else target),
+        read_strain(store, day, profile),
+    )
+
+
+# These types have few rows, and their query span moves from day to day. A period loads them one
+# time for all days. The other types are read inside one sleep or one workout, so the span of the
+# query is the same for each day that needs it.
+PERIOD_TYPES = ("sleep", "workout", "respiratory_rate", "sleeping_wrist_temperature")
+# The days that the scores of one day read before it: the strain reads the sleeping heart rate
+# baseline of each of the 28 days of its context.
+DAYS_BEFORE = CONTEXT_DAYS - 1 + WEEK_NIGHTS + BASELINE_NIGHTS - 1
+
+
+class PeriodSamples:
+    """The samples for the scores of the days `first_day` to `last_day`.
+
+    It answers `samples_overlapping` like the store, with the same rows in the same order, and reads
+    each row one time from the store. It also parses each row one time (`parse`). So the reader
+    functions make the same results as with the store.
+    """
+
+    def __init__(self, store: Store, first_day: date, last_day: date, default_time_zone: str):
+        self._store = store
+        begin = window_start(first_day - timedelta(days=DAYS_BEFORE), default_time_zone)
+        self._begin = format_time(begin - MAX_SAMPLE_LENGTH)
+        self._floor = format_time(begin - 2 * MAX_SAMPLE_LENGTH)
+        self._end = format_time(day_bounds(last_day, default_time_zone)[1] + MARGIN)
+        self._ranges: dict[str, tuple[list[tuple[str, str, str]], list[str]]] = {}
+        self._spans: dict[tuple[str, str, str, str], list[str]] = {}
+        self._parsed: dict[tuple, object] = {}
+
+    def samples_overlapping(self, sample_type: str, start: str, end: str, start_floor: str) -> list[str]:
+        covered = start >= self._begin and end <= self._end and start_floor >= self._floor
+        if sample_type not in PERIOD_TYPES or not covered:
+            key = (sample_type, start, end, start_floor)
+            if key not in self._spans:
+                self._spans[key] = self._store.samples_overlapping(*key)
+            return self._spans[key]
+        if sample_type not in self._ranges:
+            # In the order of the store: by start. The times are the columns that the query uses.
+            rows = self._store.rows_overlapping(sample_type, self._begin, self._end, self._floor)
+            self._ranges[sample_type] = (rows, [row[0] for row in rows])
+        rows, starts = self._ranges[sample_type]
+        low, high = bisect_right(starts, start_floor), bisect_left(starts, end)
+        return [raw for _, sample_end, raw in rows[low:high] if sample_end > start]
+
+    def parse(self, parse, raw: str):
+        key = (parse, raw)
+        if key not in self._parsed:
+            self._parsed[key] = _parse(parse, raw)
+        return self._parsed[key]
+
+
+def read_trend(store: Store, first_day: date, last_day: date, profile: Profile) -> list[DayScores]:
+    """`read_day` for each day from `first_day` to `last_day`, both included, from samples that are
+    loaded one time."""
+    samples = PeriodSamples(store, first_day, last_day, profile.time_zone)
+    return [
+        read_day(samples, first_day + timedelta(days=n), profile)  # type: ignore[arg-type]
+        for n in range((last_day - first_day).days + 1)
+    ]

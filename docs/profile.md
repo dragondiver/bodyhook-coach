@@ -2,7 +2,7 @@
 
 [Deutsch](profile.de.md)
 
-Status: draft. The profile is a local file with the values that the samples do not give. The [scores](scores/README.md) use it. The code reads and checks the file. No endpoint of the receiver uses it yet.
+Status: draft. The profile is a local file with the values that the samples do not give. The [scores](scores/README.md) use it. The code reads and checks the file. The [MCP server](mcp.md) reads it at each tool call. That document says where the file is with Docker Compose.
 
 ## File
 

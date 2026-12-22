@@ -207,7 +207,7 @@ def load_profile(path: Path, today: date | None = None) -> Profile:
         raise ProfileError(MSG_NOT_TOML, path=path, error=error) from None
     except UnicodeDecodeError:  # its text holds bytes of the file
         raise ProfileError(MSG_NOT_UTF8, path=path) from None
-    except ValueError:  # for example a number with more digits than Python converts
+    except (ValueError, RecursionError):  # a number with too many digits, or too deep nesting
         raise ProfileError(MSG_UNREADABLE_VALUE, path=path) from None
     except OSError as error:
         raise ProfileError(MSG_CANNOT_READ, path=path, error=error.strerror) from None

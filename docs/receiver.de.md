@@ -4,7 +4,7 @@
 
 Stand: Entwurf. Bis zum ersten Release der App kann sich der Empfänger ändern.
 
-Der Empfänger nimmt die Batches der Bodyhook-App an und speichert sie in einer SQLite-Datenbank. Er folgt den Regeln im [Datenformat](format.de.md). Scores berechnet er noch nicht.
+Der Empfänger nimmt die Batches der Bodyhook-App an und speichert sie in einer SQLite-Datenbank. Er folgt den Regeln im [Datenformat](format.de.md). Beim Eingang eines Batches berechnet er keine Scores. Der [MCP-Server](mcp.de.md) im selben Prozess berechnet sie, wenn ein Client fragt.
 
 Der Empfänger arbeitet in zwei Schritten. Zuerst speichert er jeden Batch so, wie er ankam, und antwortet mit `200`. Dann verarbeitet ein Worker die gespeicherten Batches, einen nach dem anderen. Die App fragt den Stand der Verarbeitung mit einer Statusanfrage ab.
 
@@ -98,13 +98,15 @@ Der Empfänger liest Umgebungsvariablen.
 | `BODYHOOK_DB` | `bodyhook.sqlite3` | Pfad der SQLite-Datei. Das Docker-Image setzt `/data/bodyhook.sqlite3`. |
 | `BODYHOOK_MAX_BODY_MB` | `20` | Größter Body, den der Empfänger liest, in Megabyte. |
 | `BODYHOOK_MAX_PENDING_MB` | `2048` | Größte Gesamtgröße der gespeicherten Batches, die auf die Verarbeitung warten, in Megabyte. Wenn ein neuer Batch nicht mehr passt, antwortet der Empfänger mit `503`. |
-| `BODYHOOK_PROFILE` | `profile.local.toml` | Pfad der [Profil](profile.de.md)-Datei. Der Empfänger liest sie nicht. Der Score-Code liest sie. |
+| `BODYHOOK_PROFILE` | `profile.local.toml` | Pfad der [Profil](profile.de.md)-Datei. Der Empfänger liest sie nicht. Der [MCP-Server](mcp.de.md) liest sie. |
+
+Der [MCP-Server](mcp.de.md#einstellungen) hat weitere Variablen. Alle sind optional.
 
 Der Standard von `BODYHOOK_MAX_PENDING_MB` fasst den ganzen Verlauf eines langjährigen Nutzers. Etwa 2,3 Millionen Samples sind als Batches etwa 0,8 GB. Das Limit lässt auf einer SD-Karte mit 32 GB Platz. Senke es, wenn die Karte klein ist. Ein Batch, den der Empfänger verarbeitet hat, zählt nicht mit.
 
 ## Endpunkte
 
-`POST /ingest` nimmt einen Batch an. `GET /ingest` gibt den Status. `GET /health` antwortet mit `200`, wenn die Datenbank funktioniert. Er braucht keinen Token und zeigt keine Daten.
+`POST /ingest` nimmt einen Batch an. `GET /ingest` gibt den Status. `GET /health` antwortet mit `200`, wenn die Datenbank funktioniert. Er braucht keinen Token und zeigt keine Daten. Mit einer Anmeldung für MCP hat derselbe Prozess auch [`/mcp`](mcp.de.md).
 
 ### POST /ingest
 
