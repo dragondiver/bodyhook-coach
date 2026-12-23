@@ -150,7 +150,7 @@ claude.ai meldet sich mit deinem eigenen OAuth-Client bei deinem Anmeldedienst a
 3. Trage in den erweiterten Einstellungen die Client-ID und das Client-Secret ein.
 4. Verbinde und melde dich an.
 
-Das Projekt hat diese Schritte mit dem Coach nicht getestet.
+Das Projekt hat diese Schritte am 22. Dezember 2026 getestet, mit einem eigenen Zitadel-Projekt und einem Pfad-Präfix hinter Tailscale Funnel. Die Anmeldung und ein Werkzeugaufruf haben funktioniert.
 
 ## ChatGPT verbinden
 

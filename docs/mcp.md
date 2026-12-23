@@ -150,7 +150,7 @@ claude.ai signs in through your sign-in provider with your own OAuth client. It 
 3. In the advanced settings, enter the client ID and the client secret.
 4. Connect and sign in.
 
-The project did not test these steps with the coach.
+The project tested these steps on 22 December 2026, with a separate Zitadel project and a path prefix behind Tailscale Funnel. The sign-in and a tool call worked.
 
 ## Connect ChatGPT
 
