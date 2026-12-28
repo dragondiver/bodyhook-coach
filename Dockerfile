@@ -1,4 +1,4 @@
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /usr/local/bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -12,7 +12,7 @@ COPY babel.cfg ./
 RUN uv run --no-sync pybabel compile -d src/bodyhook_coach/locale \
  && uv sync --locked --no-dev --no-editable
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin bodyhook \
  && mkdir /data && chown bodyhook /data
 COPY --from=build /app/.venv /app/.venv
