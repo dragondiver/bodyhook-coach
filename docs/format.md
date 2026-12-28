@@ -110,7 +110,7 @@ The app sends a `GET` to the URL that the user entered, with the same `Authoriza
 | `batches_failed` | Number of stored batches that the receiver tried again and again and gave up, and that are not processed. Because of rule 9, this is `0` or `1`. It describes the whole queue, in each status request, also in a request with `run_id`. |
 | `samples_saved` | Number of samples that the receiver saved or replaced while it processed |
 | `deletions_applied` | Number of entries in `deleted` that the receiver processed |
-| `samples_unusable` | For each reason, the number of samples that the receiver could not use. A reason is a short code. It never contains a value from the sample. |
+| `samples_unusable` | For each reason, the number of samples that the receiver could not use. A reason is a short code. It never contains a value from the sample. See [Reason codes](#reason-codes). |
 | `last_processed_at` | Time at which the receiver processed the last batch, or `null` if it processed none |
 | `last_error` | A short code for the reason of the failed batch, or `null` if `batches_failed` is `0`. It describes the whole queue like `batches_failed`. It never contains a value from a sample. |
 
@@ -128,6 +128,23 @@ The app does not obey redirects on the `GET`, as for the `POST`. It reacts to ea
 | `404`, `405` | The receiver has no status, for example an older receiver. | It shows that it cannot check the result. |
 | `408`, `429`, `5xx`, no reply | The receiver is not available. | It asks again later. |
 | all others | The URL is probably incorrect. | It stops and shows the error. |
+
+### Reason codes
+
+The receiver of this repository uses these codes in `samples_unusable`:
+
+| Code | Meaning |
+|---|---|
+| `not_an_object` | The entry in `samples` is not a JSON object. |
+| `no_id` | The sample has no `id`, or the `id` is not a UUID in lowercase letters. |
+| `date` | `start` or `end` is a date or time that does not exist, for example February 30. |
+| `end_before_start` | `end` is before `start`. |
+| `not_storable` | The receiver cannot write the sample as JSON, for example because a number is too large. |
+| `schema:<rule>:<path>` | The sample does not match the [JSON schema](../schema/bodyhook-v1.schema.json). |
+
+The last line is a group of codes. `<rule>` is the keyword of the schema that failed, for example `const`, `type`, `pattern` or `required`. `<path>` is the place in the sample, with `/` between the parts. It is empty if the rule applies to the sample itself. For example, `schema:const:unit` means an incorrect unit, and `schema:required:` means a missing field. A code has at most 200 characters.
+
+A receiver can send other codes. The app shows them as "other reason".
 
 ## Batch
 

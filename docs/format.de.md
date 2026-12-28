@@ -110,7 +110,7 @@ Die App schickt ein `GET` an die URL, die der Nutzer eingetragen hat, mit demsel
 | `batches_failed` | Anzahl der gespeicherten Batches, die der Empfänger immer wieder versucht und aufgegeben hat und die nicht verarbeitet sind. Wegen Regel 9 ist das `0` oder `1`. Er beschreibt die ganze Warteschlange, in jeder Statusanfrage, auch in einer Anfrage mit `run_id`. |
 | `samples_saved` | Anzahl der Samples, die der Empfänger beim Verarbeiten gespeichert oder ersetzt hat |
 | `deletions_applied` | Anzahl der Einträge in `deleted`, die der Empfänger verarbeitet hat |
-| `samples_unusable` | Für jeden Grund die Anzahl der Samples, die der Empfänger nicht verwenden konnte. Ein Grund ist ein kurzer Code. Er enthält nie einen Wert aus dem Sample. |
+| `samples_unusable` | Für jeden Grund die Anzahl der Samples, die der Empfänger nicht verwenden konnte. Ein Grund ist ein kurzer Code. Er enthält nie einen Wert aus dem Sample. Siehe [Codes der Gründe](#codes-der-gründe). |
 | `last_processed_at` | Zeit, zu der der Empfänger den letzten Batch verarbeitet hat, oder `null`, wenn er noch keinen verarbeitet hat |
 | `last_error` | Ein kurzer Code für den Grund des fehlgeschlagenen Batches, oder `null`, wenn `batches_failed` `0` ist. Er beschreibt wie `batches_failed` die ganze Warteschlange. Er enthält nie einen Wert aus einem Sample. |
 
@@ -128,6 +128,23 @@ Die App folgt beim `GET` keinen Weiterleitungen, wie beim `POST`. Auf jede Antwo
 | `404`, `405` | Der Empfänger hat keinen Status, zum Beispiel ein älterer Empfänger. | Sie zeigt, dass sie das Ergebnis nicht prüfen kann. |
 | `408`, `429`, `5xx`, keine Antwort | Der Empfänger ist nicht erreichbar. | Sie fragt später noch einmal. |
 | alle anderen | Die URL ist wahrscheinlich falsch. | Sie hält an und zeigt den Fehler. |
+
+### Codes der Gründe
+
+Der Empfänger aus diesem Repository benutzt in `samples_unusable` diese Codes:
+
+| Code | Bedeutung |
+|---|---|
+| `not_an_object` | Der Eintrag in `samples` ist kein JSON-Objekt. |
+| `no_id` | Das Sample hat keine `id`, oder die `id` ist keine UUID in Kleinbuchstaben. |
+| `date` | `start` oder `end` ist ein Datum oder eine Zeit, die es nicht gibt, zum Beispiel der 30. Februar. |
+| `end_before_start` | `end` liegt vor `start`. |
+| `not_storable` | Der Empfänger kann das Sample nicht als JSON schreiben, zum Beispiel weil eine Zahl zu groß ist. |
+| `schema:<rule>:<path>` | Das Sample passt nicht zum [JSON-Schema](../schema/bodyhook-v1.schema.json). |
+
+Die letzte Zeile ist eine Gruppe von Codes. `<rule>` ist das Schlüsselwort des Schemas, das nicht erfüllt ist, zum Beispiel `const`, `type`, `pattern` oder `required`. `<path>` ist die Stelle im Sample, mit `/` zwischen den Teilen. `<path>` ist leer, wenn die Regel für das Sample selbst gilt. Zum Beispiel heißt `schema:const:unit`, dass die Einheit falsch ist, und `schema:required:`, dass ein Feld fehlt. Ein Code hat höchstens 200 Zeichen.
+
+Ein Empfänger kann andere Codes schicken. Die App zeigt sie als „anderer Grund“.
 
 ## Batch
 

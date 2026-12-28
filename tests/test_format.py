@@ -1,5 +1,6 @@
 """Checks the example batch and the documentation against the JSON schema."""
 
+import ast
 import copy
 import json
 import re
@@ -208,3 +209,36 @@ def test_run_behind_a_failed_batch_of_another_run():
 def test_resumed_run_can_have_fewer_batches_than_it_sent():
     resumed = STATUS_EXAMPLE | {"batches_stored": 0, "batches_processed": 0, "batches_pending": 0}
     assert STATUS_VALIDATOR.is_valid(resumed)
+
+
+def codes_of_ingest() -> set[str]:
+    """Every reason code that ingest.py can give, read from its source. It fails on a code that
+    it cannot read, so that a new way to make a code cannot pass unseen."""
+    source = (ROOT / "src/bodyhook_coach/ingest.py").read_text()
+    codes = set()
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+            continue
+        if node.func.id == "reject":
+            reason = node.args[0]
+        elif node.func.id == "Unusable":
+            reason = node.args[2]
+        else:
+            continue
+        match reason:
+            case ast.Constant(value=str(code)):
+                codes.add(code)
+            case ast.Call(func=ast.Name(id="_schema_reason")):
+                codes.add("schema:<rule>:<path>")
+            case ast.Name(id="reason") if node.func.id == "Unusable":  # the argument of `reject`
+                pass
+            case _:
+                pytest.fail(f"ingest.py line {reason.lineno}: the test cannot read this reason code")
+    return codes
+
+
+@pytest.mark.parametrize("path", DOCS)
+def test_documentation_lists_each_reason_code(path):
+    text = (ROOT / path).read_text()
+    section = re.search(r"^### (?:Reason codes|Codes der Gründe)$(.*?)^## ", text, re.MULTILINE | re.DOTALL)
+    assert set(re.findall(r"^\| `([^`]+)` \|", section[1], re.MULTILINE)) == codes_of_ingest()

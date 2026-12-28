@@ -124,13 +124,16 @@ def _overlapping(
 ) -> list[tuple[str, str, str]]:
     """`start`, `end` and JSON of each sample of a type that overlaps the span from `start` to `end`.
 
+    The end of the span is exclusive. A sample that ends at `start` is outside. A sample of length 0
+    at `start` is inside: no sample ends before it starts, so `start >= ?` finds it.
+
     `start_floor`: no sample of this type starts before it. It lets the index skip older rows.
     The times are strings in the format of docs/format.md, which sort in time order.
     """
     return db.execute(
         'SELECT start, "end", sample FROM samples'
-        ' WHERE type = ? AND start > ? AND start < ? AND "end" > ? ORDER BY start',
-        (sample_type, start_floor, end, start),
+        ' WHERE type = ? AND start > ? AND start < ? AND ("end" > ? OR start >= ?) ORDER BY start',
+        (sample_type, start_floor, end, start, start),
     ).fetchall()
 
 

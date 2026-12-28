@@ -88,6 +88,8 @@ uv run uvicorn --factory bodyhook_coach.app:create_app --port 8000
 
 The `compile` step builds the German texts. Git does not contain the compiled files. The variable lives only in this shell. Set it again in a new shell, or put it in the unit file of your service.
 
+Run one process, and never use `--workers N`. Each process starts its own worker, and two workers on the same queue break the order of [rule 9](format.md#rules-for-a-receiver).
+
 ## Settings
 
 The receiver reads environment variables.

@@ -141,6 +141,24 @@ def test_heart_rate_points_and_values_of_other_workouts_are_not_mixed(settings):
     assert result.strain == pytest.approx(hour_at_0_6(60.0))
 
 
+def test_the_last_point_of_a_sample_that_ends_at_the_start_of_the_workout_counts(settings):
+    store = Store(settings.db_path)
+    start = at(DAY, 10)
+    profile = Profile(time_zone=BERLIN, sex="male", max_heart_rate=160, resting_heart_rate=60)
+    before = usable(
+        "heart_rate",
+        start - timedelta(minutes=5),
+        start,
+        value=120.0,
+        unit="count/min",
+        points=[{"offset_s": 0, "value": 190.0}, {"offset_s": 300, "value": 120.0}],
+    )
+    store.save(Plan(usable=[workout(start), before, *heart_rates(start)[1:]]))
+    result = read_strain(store, DAY, profile)
+    assert result.workouts[0].heart_rate_values == 12
+    assert result.strain == pytest.approx(hour_at_0_6(60.0))
+
+
 def test_a_bad_row_is_skipped_and_counted(settings):
     store = Store(settings.db_path)
     start = at(DAY, 10)

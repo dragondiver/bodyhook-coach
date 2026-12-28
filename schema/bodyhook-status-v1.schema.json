@@ -60,7 +60,7 @@
       "$ref": "#/$defs/count"
     },
     "samples_unusable": {
-      "description": "Key: reason, a short code without a value from the sample. Value: number of samples.",
+      "description": "Key: reason, a short code without a value from the sample. Value: number of samples. docs/format.md lists the codes of this repository's receiver. A receiver can send other codes.",
       "type": "object",
       "propertyNames": {
         "minLength": 1,
