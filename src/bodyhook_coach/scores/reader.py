@@ -42,8 +42,9 @@ MAX_SAMPLE_LENGTH = timedelta(hours=48)
 # The same for the types of the recovery. Heart rate samples and heartbeat series are short. A
 # smaller floor keeps the query for each night from reading a day of heart rate before it.
 MAX_VITAL_SAMPLE_LENGTH = timedelta(hours=24)
-# The query starts one millisecond before the span. The store returns a sample of length 0 at the
-# start of a span also without this margin. The calculation drops what starts before the sleep.
+# The query starts one millisecond before the span. A sample with `points` that ends at the start of
+# the span does not overlap it, but its last point can lie at the start, and that point counts.
+# The calculation drops the values that are before the span.
 QUERY_SLACK = timedelta(milliseconds=1)
 
 

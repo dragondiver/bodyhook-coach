@@ -142,7 +142,7 @@ Der Empfänger aus diesem Repository benutzt in `samples_unusable` diese Codes:
 | `not_storable` | Der Empfänger kann das Sample nicht als JSON schreiben, zum Beispiel weil eine Zahl zu groß ist. |
 | `schema:<rule>:<path>` | Das Sample passt nicht zum [JSON-Schema](../schema/bodyhook-v1.schema.json). |
 
-Die letzte Zeile ist eine Gruppe von Codes. `<rule>` ist das Schlüsselwort des Schemas, das nicht erfüllt ist, zum Beispiel `const`, `type`, `pattern` oder `required`. `<path>` ist die Stelle im Sample, mit `/` zwischen den Teilen. Er ist leer, wenn die Regel für das Sample selbst gilt. Zum Beispiel heißt `schema:const:unit`, dass die Einheit falsch ist, und `schema:required:`, dass ein Feld fehlt. Ein Code hat höchstens 200 Zeichen.
+Die letzte Zeile ist eine Gruppe von Codes. `<rule>` ist das Schlüsselwort des Schemas, das nicht erfüllt ist, zum Beispiel `const`, `type`, `pattern` oder `required`. `<path>` ist die Stelle im Sample, mit `/` zwischen den Teilen. `<path>` ist leer, wenn die Regel für das Sample selbst gilt. Zum Beispiel heißt `schema:const:unit`, dass die Einheit falsch ist, und `schema:required:`, dass ein Feld fehlt. Ein Code hat höchstens 200 Zeichen.
 
 Ein Empfänger kann andere Codes schicken. Die App zeigt sie als „anderer Grund“.
 

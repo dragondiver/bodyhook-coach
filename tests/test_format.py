@@ -230,7 +230,7 @@ def codes_of_ingest() -> set[str]:
                 codes.add(code)
             case ast.Call(func=ast.Name(id="_schema_reason")):
                 codes.add("schema:<rule>:<path>")
-            case ast.Name(id="reason"):  # `reject` hands its argument to `Unusable`
+            case ast.Name(id="reason") if node.func.id == "Unusable":  # the argument of `reject`
                 pass
             case _:
                 pytest.fail(f"ingest.py line {reason.lineno}: the test cannot read this reason code")
