@@ -88,6 +88,8 @@ uv run uvicorn --factory bodyhook_coach.app:create_app --port 8000
 
 Der Schritt `compile` baut die deutschen Texte. Git enthält die kompilierten Dateien nicht. Die Variable gilt nur in dieser Shell. Setze sie in einer neuen Shell noch einmal, oder trage sie in die Unit-Datei deines Dienstes ein.
 
+Starte nur einen Prozess und benutze nie `--workers N`. Jeder Prozess startet einen eigenen Worker, und zwei Worker an derselben Warteschlange brechen die Reihenfolge aus [Regel 9](format.de.md#regeln-für-einen-empfänger).
+
 ## Einstellungen
 
 Der Empfänger liest Umgebungsvariablen.
